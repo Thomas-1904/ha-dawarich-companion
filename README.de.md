@@ -77,4 +77,18 @@ Positionen in Attributen landen wie jeder Zustand im Recorder – Entitäten bei
 
 ## Versionen
 
-Wie Home Assistant: `JAHR.MONAT.PATCH`, z. B. `2026.12.0`.
+Wie Home Assistant: `JAHR.MONAT.PATCH`, z. B. `2026.12.0`. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
+
+## Pflege
+
+Ein Hobbyprojekt, gepflegt in meiner Freizeit, soweit Zeit und Lust es zulassen.
+Issues und Pull Requests sind willkommen, eine Reaktionszeit oder Support gibt es aber nicht garantiert.
+
+Die Integration ist mit KI-Unterstützung entstanden (Claude von Anthropic). Konzept, Anforderungen, Tests und
+Pflege liegen beim Autor Thomas-1904. Änderungen werden geprüft und durch automatisierte Tests abgedeckt;
+ich nutze die Integration täglich mit meinem eigenen Dawarich-Server.
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE). Dawarich ist ein eigenständiges Projekt mit eigener Lizenz (AGPL-3.0).
+Icon und Logo sind ein eigenes Design für diese Integration und nicht das Dawarich-Logo.

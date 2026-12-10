@@ -3,6 +3,7 @@
 <p align="center">
   <a href="https://hacs.xyz/"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS"></a>
   <a href="https://github.com/Thomas-1904/ha-dawarich-companion/releases"><img src="https://img.shields.io/github/v/release/Thomas-1904/ha-dawarich-companion" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Thomas-1904/ha-dawarich-companion" alt="License"></a>
   <a href="https://github.com/Thomas-1904/ha-dawarich-companion/actions/workflows/validate.yml"><img src="https://github.com/Thomas-1904/ha-dawarich-companion/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
 </p>
 
@@ -170,8 +171,18 @@ Positions in sensor attributes are stored by the Home Assistant recorder like an
 
 ## Versioning
 
-Releases follow Home Assistant's scheme `YEAR.MONTH.PATCH` (e.g. `2026.12.0`).
+Releases follow Home Assistant's scheme `YEAR.MONTH.PATCH` (e.g. `2026.12.0`). All changes are listed in the [changelog](CHANGELOG.md).
+
+## Maintenance
+
+This is a hobby project, maintained in my free time as time and interest allow.
+Issues and pull requests are welcome, but there is no guaranteed response time or support.
+
+The integration was developed with AI assistance (Claude by Anthropic). Concept, requirements, testing and
+maintenance are done by the author, Thomas-1904. Changes are reviewed and covered by automated tests,
+and I use the integration every day with my own Dawarich server.
 
 ## License
 
-MIT – see [LICENSE](LICENSE). Logo © the project, not to be confused with the Dawarich logo.
+MIT – see [LICENSE](LICENSE). Dawarich itself is a separate project with its own license (AGPL-3.0).
+The icon and logo are an original design made for this integration and are not the Dawarich logo.
