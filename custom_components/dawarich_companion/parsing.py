@@ -9,6 +9,8 @@ from datetime import datetime, timedelta, timezone
 import math
 from typing import Any
 
+from .countries import country_code, country_name, flag
+
 MONTHS = (
     "january",
     "february",
@@ -156,7 +158,7 @@ def normalize_point(raw: dict[str, Any] | None) -> dict[str, Any] | None:
         "battery_status": raw.get("battery_status"),
         "city": _first(raw, "city") or _first(geo, "city", "town", "village", "district"),
         "country": _first(raw, "country", "country_name") or _first(geo, "country"),
-        "country_code": _first(geo, "countrycode"),
+        "country_code": (_first(geo, "countrycode") or country_code(_first(raw, "country", "country_name") or _first(geo, "country")) or "").upper() or None,
         "tracker_id": raw.get("tracker_id"),
     }
 
@@ -236,20 +238,26 @@ def overland_feature(
     return {"type": "Feature", "geometry": {"type": "Point", "coordinates": [lon, lat]}, "properties": props}
 
 
-def residency_top(residency: dict[str, Any] | None) -> tuple[str | None, list[dict[str, Any]]]:
-    """Return (country with most days, list of {country, code, days})."""
+def residency_top(residency: dict[str, Any] | None, language: str = "en") -> tuple[str | None, list[dict[str, Any]]]:
+    """Return (country with most days, list of {country, code, flag, days}).
+
+    Entries for the same country in different languages ("Germany" / "Deutschland") are merged.
+    """
     if not residency:
         return None, []
-    countries = [
-        {
-            "country": c.get("country_name"),
-            "code": c.get("country_code") or c.get("iso_a2"),
-            "days": as_int(c.get("days")) or 0,
-        }
-        for c in residency.get("countries") or []
-        if isinstance(c, dict)
-    ]
-    countries.sort(key=lambda c: c["days"], reverse=True)
+    merged: dict[str, dict[str, Any]] = {}
+    for c in residency.get("countries") or []:
+        if not isinstance(c, dict):
+            continue
+        raw_name = c.get("country_name")
+        code = (c.get("country_code") or c.get("iso_a2") or country_code(raw_name) or "").upper() or None
+        key = code or str(raw_name)
+        row = merged.setdefault(
+            key,
+            {"country": country_name(code, language, raw_name) if code else raw_name, "code": code, "flag": flag(code), "days": 0},
+        )
+        row["days"] += as_int(c.get("days")) or 0
+    countries = sorted(merged.values(), key=lambda c: c["days"], reverse=True)
     return (countries[0]["country"] if countries else None), countries
 
 
@@ -408,3 +416,27 @@ def thin_positions(
             keep.append(i)
             last = (when, lat, lon)
     return keep
+
+
+def daily_distance(insights: dict[str, Any] | None, until: str | None = None) -> dict[str, Any]:
+    """Distance per day (km) from /insights activityHeatmap.dailyData (metres), up to `until` (YYYY-MM-DD)."""
+    heat = (insights or {}).get("activityHeatmap") or {}
+    raw = heat.get("dailyData") or {}
+    days: dict[str, float] = {}
+    months: dict[str, float] = {}
+    for day in sorted(raw):
+        if until and day > until:
+            continue
+        km = round((as_float(raw[day]) or 0) / 1000, 1)
+        days[day] = km
+        months[day[:7]] = round(months.get(day[:7], 0) + km, 1)
+    return {
+        "year": (insights or {}).get("year"),
+        "unit": "km",
+        "days": days,
+        "months": months,
+        "total_km": round(sum(days.values()), 1),
+        "active_days": sum(1 for v in days.values() if v > 0),
+        "current_streak": as_int(heat.get("currentStreak")),
+        "longest_streak": as_int(heat.get("longestStreak")),
+    }

@@ -214,11 +214,11 @@ class DawarichClient:
         return await self._request("GET", "/api/v1/insights", params={"year": year, "distance_unit": "km"})
 
     async def points_window(self, start: datetime, end: datetime, per_page: int = 2000) -> Any:
-        """GET /api/v1/points for a window (slim payload, newest first)."""
+        """GET /api/v1/points for a window (newest first)."""
         return await self._request(
             "GET",
             "/api/v1/points",
-            params={"start_at": _iso(start), "end_at": _iso(end), "order": "desc", "per_page": per_page, "page": 1, "slim": "true"},
+            params={"start_at": _iso(start), "end_at": _iso(end), "order": "desc", "per_page": per_page, "page": 1},
         )
 
     async def areas(self) -> Any:

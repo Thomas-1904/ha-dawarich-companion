@@ -68,6 +68,8 @@ Jedes Dawarich-Konto (z. B. jedes Familienmitglied mit eigenem Key) wird als eig
 
 Funktionen, die dein Server nicht anbietet (z. B. Familie oder Fotos), werden erkannt und automatisch abgeschaltet.
 
+Ländernamen erscheinen in der Sprache von Home Assistant, egal in welcher Sprache Dawarich sie gespeichert hat („Germany“ und „Deutschland“ sind dasselbe Land); `country_code` und `flag` stehen als Attribute bereit.
+
 ## Optionen
 
 Einstellungen → Geräte & Dienste → Companion for Dawarich → *Konfigurieren*:
@@ -108,6 +110,7 @@ Vorgeschlagene Besuche antippen, um sie zu bestätigen oder abzulehnen.
 | `create_place` · `create_note` | Neuer Ort; Notiz an einer Position (Entität, Koordinaten oder neuester Punkt) |
 | `import_history` | Positionen von Trackern/Personen aus dem Home-Assistant-Verlauf an Dawarich senden – füllt Lücken, max. 31 Tage je Aufruf |
 | `sync_zones` | Für jede Home-Assistant-Zone einen Bereich in Dawarich anlegen, falls es dort noch keinen mit dem Namen gibt (passive Zonen ausgenommen) |
+| `get_daily_distance` | Strecke pro Tag und pro Monat eines Jahres – für Heatmaps und Diagramme (aus den Dawarich-Insights) |
 | `refresh` | Sofort aktualisieren, inklusive der stündlichen Daten |
 
 ```yaml
@@ -132,6 +135,7 @@ response_variable: result   # positions_found, points_sent
 |---|---|
 | Tracking ausgefallen – Meldung, wenn so lange wie eingestellt kein Punkt kam, und wenn es wieder läuft | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FThomas-1904%2Fha-dawarich-companion%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdawarich_companion%2Ftracking_stopped.yaml) |
 | Neues Land – Meldung beim Landwechsel, wahlweise nur für Länder, die dieses Jahr neu sind | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FThomas-1904%2Fha-dawarich-companion%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdawarich_companion%2Fnew_country.yaml) |
+| Besuche bestätigen – jeder Vorschlag kommt mit den Knöpfen *Bestätigen* / *Ablehnen*, die Antwort geht an Dawarich zurück | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FThomas-1904%2Fha-dawarich-companion%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdawarich_companion%2Fconfirm_visits.yaml) |
 | Tagesrückblick – die Orte des Tages als Benachrichtigung | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FThomas-1904%2Fha-dawarich-companion%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdawarich_companion%2Fdaily_summary.yaml) |
 
 ## Sprachassistent (Assist)
@@ -159,7 +163,6 @@ Integration unter Einstellungen → Geräte & Dienste löschen, danach im Market
 - Getestet mit einer Dawarich-Instanz (1.22, Docker) und einem Konto. Mehrere Konten sollten funktionieren, sind aber ungetestet.
 - **Experimentell:** Familien-Standorte, Fotos und die Weiterleitung von Trackern – diese Endpunkte sind nur lose dokumentiert.
 - Strecke heute und letzte Fahrt brauchen Dawarich-*Tracks*; auf Servern ohne Tracks bleiben sie nicht verfügbar.
-- Dawarich speichert Ländernamen teils in verschiedenen Sprachen („Germany“ / „Deutschland“); *Aktuelles Land* zeigt, was Dawarich liefert.
 - `import_history` reicht nur so weit zurück, wie der Recorder von Home Assistant Daten aufbewahrt.
 
 ## Versionen
@@ -170,7 +173,7 @@ Wie Home Assistant: `JAHR.MONAT.PATCH` (z. B. `2026.12.1`). Alle Änderungen ste
 
 Ein Hobbyprojekt, gepflegt in meiner Freizeit, soweit Zeit und Lust es zulassen. Issues und Pull Requests sind willkommen, eine Reaktionszeit oder Support gibt es aber nicht garantiert.
 
-Die Integration ist mit KI-Unterstützung entstanden (Claude von Anthropic). Konzept, Anforderungen, Tests und Pflege liegen bei Thomas-1904. Änderungen werden geprüft und durch automatisierte Tests abgedeckt; die Integration läuft täglich mit meinem eigenen Dawarich-Server.
+Die Integration ist mit KI-Unterstützung entstanden (Claude von Anthropic). Konzept, Anforderungen, Tests und Pflege liegen bei Thomas-1904. Änderungen werden geprüft und durch automatisierte Tests abgedeckt; die Integration läuft täglich mit meinem eigenen Dawarich-Server. Ein wöchentlicher automatischer Check vergleicht die genutzten Endpunkte mit der API-Beschreibung der neuesten Dawarich-Version und meldet Abweichungen als Issue.
 
 ## Lizenz
 

@@ -4,6 +4,15 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+### Added
+- Country names in Home Assistant's language: *Current country*, *Top country this year* and the country events translate whatever Dawarich stored ("Germany" / "Deutschland") via the ISO code; days per country are merged per country. Attributes `country_code` and `flag`.
+- Action `get_daily_distance`: distance per day and month of a year (from Dawarich insights), e.g. for a year heatmap.
+- Blueprint *Confirm suggested visits*: each suggestion as a notification with *Confirm* / *Decline*.
+- Weekly workflow that checks the used endpoints against the API description of the newest Dawarich release and opens an issue on differences.
+
+### Changed
+- The 24-hour points request no longer sends the undocumented `slim` parameter – only documented API parameters are used.
+
 ## 2026.12.2 – 2026-12-10
 
 ### Changed

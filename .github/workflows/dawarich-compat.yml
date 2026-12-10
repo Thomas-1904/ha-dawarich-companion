@@ -1,0 +1,45 @@
+name: Dawarich compatibility
+
+# Weekly: compare the endpoints this integration uses with the API description
+# (swagger/v1/swagger.yaml) of the newest Dawarich release. Opens an issue on differences.
+
+on:
+  schedule:
+    - cron: "30 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  compat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pyyaml
+      - name: Newest Dawarich release
+        id: rel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "tag=$(gh api repos/Freika/dawarich/releases/latest --jq .tag_name)" >> "$GITHUB_OUTPUT"
+      - name: Download API description
+        run: curl -fsSL "https://raw.githubusercontent.com/Freika/dawarich/${{ steps.rel.outputs.tag }}/swagger/v1/swagger.yaml" -o swagger.yaml
+      - name: Compare
+        id: cmp
+        run: |
+          set +e
+          python scripts/check_api.py swagger.yaml report.md
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Open issue
+        if: steps.cmp.outputs.rc != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Dawarich ${{ steps.rel.outputs.tag }}: API changed"
+          if gh issue list --state open --search "$title in:title" --json number --jq 'length' | grep -qv '^0$'; then exit 0; fi
+          gh issue create --title "$title" --body-file report.md

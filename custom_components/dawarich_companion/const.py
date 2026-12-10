@@ -49,6 +49,7 @@ SERVICE_RENAME_VISIT: Final = "rename_visit"
 SERVICE_REFRESH: Final = "refresh"
 SERVICE_IMPORT_HISTORY: Final = "import_history"
 SERVICE_SYNC_ZONES: Final = "sync_zones"
+SERVICE_GET_DAILY_DISTANCE: Final = "get_daily_distance"
 
 EVENT_COMPANION: Final = "dawarich_companion_event"
 EVENT_PLACE_TYPES: Final = ("arrived", "left")

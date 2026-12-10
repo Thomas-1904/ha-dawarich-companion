@@ -68,6 +68,8 @@ Each Dawarich account (e.g. each family member with their own key) is added as i
 
 Features your server does not offer (e.g. family or photos) are detected and switched off automatically.
 
+Country names are shown in Home Assistant's language, whatever language Dawarich stored them in ("Germany" and "Deutschland" are the same country); `country_code` and `flag` are available as attributes.
+
 ## Options
 
 Settings → Devices & services → Companion for Dawarich → *Configure*:
@@ -108,6 +110,7 @@ Tap a suggested visit to confirm or decline it.
 | `create_place` · `create_note` | New place; note at a position (entity, coordinates or the newest point) |
 | `import_history` | Send positions of trackers/persons from Home Assistant's history to Dawarich – fills gaps, max. 31 days per call |
 | `sync_zones` | Create a Dawarich area for every Home Assistant zone that does not exist there yet (by name, passive zones skipped) |
+| `get_daily_distance` | Distance per day and per month of a year – for heatmaps and charts (from Dawarich insights) |
 | `refresh` | Refresh now, including the hourly data |
 
 ```yaml
@@ -134,6 +137,7 @@ From your own cards: `hass.callWS({type: "call_service", domain: "dawarich_compa
 |---|---|
 | Tracking stopped – notify when no point arrived for the alarm time, and when it works again | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FThomas-1904%2Fha-dawarich-companion%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdawarich_companion%2Ftracking_stopped.yaml) |
 | New country – notify on a country change, optionally only for countries not visited this year | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FThomas-1904%2Fha-dawarich-companion%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdawarich_companion%2Fnew_country.yaml) |
+| Confirm suggested visits – each suggestion arrives with *Confirm* / *Decline* buttons, your answer goes back to Dawarich | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FThomas-1904%2Fha-dawarich-companion%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdawarich_companion%2Fconfirm_visits.yaml) |
 | Daily summary – the places of the day as a notification | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FThomas-1904%2Fha-dawarich-companion%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdawarich_companion%2Fdaily_summary.yaml) |
 
 ## Voice assistant (Assist)
@@ -161,7 +165,6 @@ Delete the integration under Settings → Devices & services, then remove it in 
 - Tested with one Dawarich instance (1.22, Docker) and one account. Several accounts should work but are untested.
 - **Experimental:** family locations, photos and forwarding of trackers – these endpoints are only loosely documented.
 - Distance today and last trip need Dawarich *tracks*; on servers without tracks they stay unavailable.
-- Dawarich may store country names in different languages ("Germany" / "Deutschland"); *Current country* shows what Dawarich delivers.
 - `import_history` only covers what Home Assistant's recorder still keeps.
 
 ## Versioning
@@ -172,7 +175,7 @@ Releases follow Home Assistant's scheme `YEAR.MONTH.PATCH` (e.g. `2026.12.1`). A
 
 This is a hobby project, maintained in my spare time as time and interest allow. Issues and pull requests are welcome, but there is no guaranteed response time or support.
 
-This integration was developed with AI assistance (Claude by Anthropic). Concept, requirements, testing and maintenance are by Thomas-1904. Changes are reviewed and covered by automated tests, and the integration is in daily use with the author's own Dawarich server.
+This integration was developed with AI assistance (Claude by Anthropic). Concept, requirements, testing and maintenance are by Thomas-1904. Changes are reviewed and covered by automated tests, and the integration is in daily use with the author's own Dawarich server. A weekly automated check compares the endpoints it uses with the API description of the newest Dawarich release and reports differences as an issue.
 
 ## License
 

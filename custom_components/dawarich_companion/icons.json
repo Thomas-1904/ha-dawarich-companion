@@ -149,6 +149,9 @@
     },
     "sync_zones": {
       "service": "mdi:map-marker-multiple-outline"
+    },
+    "get_daily_distance": {
+      "service": "mdi:calendar-blank-multiple"
     }
   }
 }

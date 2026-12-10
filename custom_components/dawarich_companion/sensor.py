@@ -20,6 +20,7 @@ from homeassistant.util import dt as dt_util
 
 from .coordinator import DawarichConfigEntry, DawarichCoordinator, DawarichData
 from .entity import DawarichEntity
+from .countries import country_name, flag
 from .parsing import as_float, as_int, month_distance, residency_top, visit_to_json, year_stats
 
 PARALLEL_UPDATES = 0
@@ -136,7 +137,7 @@ def _insight(path: tuple[str, ...]) -> Callable[[DawarichData, datetime], Any]:
 
 
 def _residency_attrs(d: DawarichData, now: datetime) -> dict[str, Any]:
-    _, countries = residency_top(d.residency)
+    _, countries = residency_top(d.residency, d.language)
     return {
         "countries": countries,
         "total_tracked_days": as_int((d.residency or {}).get("total_tracked_days")),
@@ -259,7 +260,7 @@ SENSORS: tuple[DawarichSensorDescription, ...] = (
     ),
     DawarichSensorDescription(
         key="top_country_year",
-        value_fn=lambda d, now: residency_top(d.residency)[0],
+        value_fn=lambda d, now: residency_top(d.residency, d.language)[0],
         attrs_fn=_residency_attrs,
         available_fn=lambda d: d.residency is not None,
     ),
@@ -271,8 +272,16 @@ SENSORS: tuple[DawarichSensorDescription, ...] = (
     ),
     DawarichSensorDescription(
         key="current_country",
-        value_fn=lambda d, now: (d.last_point or {}).get("country"),
-        attrs_fn=lambda d, now: {"city": (d.last_point or {}).get("city")} if d.last_point else None,
+        value_fn=lambda d, now: country_name(
+            (d.last_point or {}).get("country_code"), d.language, (d.last_point or {}).get("country")
+        ),
+        attrs_fn=lambda d, now: {
+            "city": d.last_point.get("city"),
+            "country_code": d.last_point.get("country_code"),
+            "flag": flag(d.last_point.get("country_code")),
+        }
+        if d.last_point
+        else None,
     ),
     # --- today / where am I ------------------------------------------------
     DawarichSensorDescription(

@@ -401,6 +401,20 @@
           "description": "Optional. Nur diese Zonen; sonst alle."
         }
       }
+    },
+    "get_daily_distance": {
+      "name": "Strecke pro Tag abrufen",
+      "description": "Strecke pro Tag und Monat eines Jahres (aus den Dawarich-Insights) – für Heatmaps und Diagramme.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Nur nötig bei mehreren Dawarich-Konten."
+        },
+        "year": {
+          "name": "Jahr",
+          "description": "Standard: dieses Jahr."
+        }
+      }
     }
   },
   "issues": {

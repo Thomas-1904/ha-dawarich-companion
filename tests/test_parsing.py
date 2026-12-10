@@ -4,11 +4,15 @@ from datetime import datetime, timezone
 import importlib.util
 from pathlib import Path
 
-_spec = importlib.util.spec_from_file_location(
-    "parsing", Path(__file__).parents[1] / "custom_components/dawarich_companion/parsing.py"
-)
-parsing = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(parsing)
+import sys
+import types
+
+# Load the pure modules without the package __init__ (which needs Home Assistant).
+_pkg = types.ModuleType("dc")
+_pkg.__path__ = [str(Path(__file__).parents[1] / "custom_components/dawarich_companion")]
+sys.modules["dc"] = _pkg
+parsing = importlib.import_module("dc.parsing")
+countries = importlib.import_module("dc.countries")
 
 STATS = {
     "totalDistanceKm": 337104,
@@ -166,6 +170,8 @@ def test_point_country_from_geodata():
     p = parsing.normalize_point({"timestamp": 1796889422, "city": None, "country": None, "country_name": "Ägypten",
                                  "geodata": {"properties": {"country": "Ägypten", "countrycode": "EG", "district": "Makadi Bay"}}})
     assert p["country"] == "Ägypten" and p["city"] == "Makadi Bay" and p["country_code"] == "EG"
+    q = parsing.normalize_point({"timestamp": 1796889422, "country_name": "Deutschland"})
+    assert q["country_code"] == "DE"
 
 
 def test_generic_places_ignored():
@@ -190,5 +196,25 @@ def test_tracking_quality_ignores_stays():
 
 
 def test_residency_code_from_iso():
-    top, rows = parsing.residency_top({"countries": [{"country_name": "Germany", "iso_a2": "DE", "days": 3}]})
-    assert top == "Germany" and rows[0]["code"] == "DE"
+    top, rows = parsing.residency_top(
+        {"countries": [{"country_name": "Germany", "iso_a2": "DE", "days": 3}, {"country_name": "Deutschland", "days": 30},
+                       {"country_name": "Ägypten", "days": 8}]},
+        "de",
+    )
+    assert top == "Deutschland" and rows[0] == {"country": "Deutschland", "code": "DE", "flag": "🇩🇪", "days": 33}
+    assert rows[1]["code"] == "EG"
+
+
+def test_countries():
+    assert countries.country_code("Deutschland") == countries.country_code("germany") == "DE"
+    assert countries.country_code("Tschechien") == "CZ" and countries.country_code("Czech Republic") == "CZ"
+    assert countries.country_name("EG", "de") == "Ägypten" and countries.country_name("EG", "fr-CA") == "Égypte"
+    assert countries.country_name("XX", "de", "fallback") == "fallback"
+
+
+def test_daily_distance():
+    ins = {"year": 2026, "activityHeatmap": {"dailyData": {"2026-12-03": 3577700, "2026-12-04": 0, "2026-12-11": 0, "2026-11-30": 7181},
+                                              "currentStreak": 3, "longestStreak": 305}}
+    r = parsing.daily_distance(ins, "2026-12-10")
+    assert r["days"] == {"2026-11-30": 7.2, "2026-12-03": 3577.7, "2026-12-04": 0.0}
+    assert r["months"] == {"2026-11": 7.2, "2026-12": 3577.7} and r["active_days"] == 2 and r["longest_streak"] == 305

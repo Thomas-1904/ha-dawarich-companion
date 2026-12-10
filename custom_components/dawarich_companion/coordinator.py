@@ -36,6 +36,7 @@ from .const import (
     DOMAIN,
     EVENT_COMPANION,
 )
+from .countries import country_name, flag
 from .parsing import (
     current_place,
     normalize_family,
@@ -73,6 +74,7 @@ class DawarichData:
     quality: dict[str, Any] | None = None
     place: dict[str, Any] | None = None
     events: list[tuple[str, str, dict[str, Any]]] = field(default_factory=list)
+    language: str = "en"
     server_version: str | None = None
     unsupported: set[str] = field(default_factory=set)
     updated: datetime | None = None
@@ -203,6 +205,7 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
                 normalize_places(places if isinstance(places, list) else []),
                 float(opts.get(CONF_PLACE_RADIUS, DEFAULT_PLACE_RADIUS)),
             ),
+            language=self.hass.config.language or "en",
             server_version=self.client.server_version,
             unsupported=set(self._unsupported),
             updated=now,
@@ -238,11 +241,16 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         key_new = p_new.get("country_code") or p_new.get("country")
         same_kind = bool(p_old.get("country_code")) == bool(p_new.get("country_code"))
         if key_new and key_old and same_kind and key_new.lower() != key_old.lower():
-            _, seen = residency_top(prev.residency)
-            names = {c["country"] for c in seen} | {c["code"] for c in seen}
-            first = p_new.get("country") not in names and (p_new.get("country_code") or "").upper() not in names
-            events.append(("region", "country_changed", {"country": p_new.get("country"), "country_code": p_new.get("country_code"),
-                                                         "previous": p_old.get("country"), "first_this_year": first}))
+            _, seen = residency_top(prev.residency, data.language)
+            known = {c["code"] for c in seen if c["code"]} | {c["country"] for c in seen}
+            first = (p_new.get("country_code") or p_new.get("country")) not in known
+            events.append(("region", "country_changed", {
+                "country": country_name(p_new.get("country_code"), data.language, p_new.get("country")),
+                "country_code": p_new.get("country_code"),
+                "flag": flag(p_new.get("country_code")),
+                "previous": country_name(p_old.get("country_code"), data.language, p_old.get("country")),
+                "first_this_year": first,
+            }))
         if p_new.get("city") and p_old.get("city") and p_new["city"] != p_old["city"]:
             events.append(("region", "city_changed", {"city": p_new["city"], "previous": p_old["city"],
                                                       "country": p_new.get("country")}))

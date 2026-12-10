@@ -1,0 +1,112 @@
+blueprint:
+  name: Dawarich – confirm suggested visits
+  description: >-
+    Sends every new visit that Dawarich suggests to your phone with the buttons
+    "Confirm" and "Decline" and passes your answer back to Dawarich
+    (Companion for Dawarich, sensor "Suggested visits").
+  domain: automation
+  source_url: https://github.com/Thomas-1904/ha-dawarich-companion/blob/main/blueprints/automation/dawarich_companion/confirm_visits.yaml
+  input:
+    suggested_sensor:
+      name: Suggested visits sensor
+      selector:
+        entity:
+          filter:
+            - integration: dawarich_companion
+              domain: sensor
+    notify_device:
+      name: Phone to notify
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    days:
+      name: Look back (days)
+      default: 2
+      selector:
+        number:
+          min: 1
+          max: 14
+          mode: box
+    confirm_text:
+      name: Text of the confirm button
+      default: Confirm
+      selector:
+        text:
+    decline_text:
+      name: Text of the decline button
+      default: Decline
+      selector:
+        text:
+
+mode: queued
+max: 20
+
+variables:
+  days: !input days
+  confirm_text: !input confirm_text
+  decline_text: !input decline_text
+
+triggers:
+  - trigger: state
+    entity_id: !input suggested_sensor
+    id: new
+  - trigger: event
+    event_type: mobile_app_notification_action
+    id: answer
+
+conditions:
+  - condition: or
+    conditions:
+      - condition: and
+        conditions:
+          - condition: trigger
+            id: new
+          - condition: template
+            value_template: >-
+              {{ trigger.to_state is not none and trigger.from_state is not none
+                 and (trigger.to_state.state | int(0)) > (trigger.from_state.state | int(0)) }}
+      - condition: and
+        conditions:
+          - condition: trigger
+            id: answer
+          - condition: template
+            value_template: "{{ (trigger.event.data.action | default('')).startswith('DAWARICH_VISIT_') }}"
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: new
+        sequence:
+          - action: dawarich_companion.get_visits
+            data:
+              start: "{{ (today_at() - timedelta(days=days | int(2))).isoformat() }}"
+              end: "{{ (now() + timedelta(hours=1)).isoformat() }}"
+            response_variable: result
+          - repeat:
+              for_each: "{{ result.visits | selectattr('status', 'eq', 'suggested') | list }}"
+              sequence:
+                - device_id: !input notify_device
+                  domain: mobile_app
+                  type: notify
+                  title: "{{ repeat.item.short_name or repeat.item.name or 'Visit' }}"
+                  message: >-
+                    {{ as_timestamp(repeat.item.start) | timestamp_custom('%a %d.%m. %H:%M') }}{{ ' – ' ~ (as_timestamp(repeat.item.end) | timestamp_custom('%H:%M')) if repeat.item.end else '' }}
+                  data:
+                    tag: "dawarich-visit-{{ repeat.item.id }}"
+                    actions:
+                      - action: "DAWARICH_VISIT_CONFIRMED_{{ repeat.item.id }}"
+                        title: "{{ confirm_text }}"
+                      - action: "DAWARICH_VISIT_DECLINED_{{ repeat.item.id }}"
+                        title: "{{ decline_text }}"
+      - conditions:
+          - condition: trigger
+            id: answer
+        sequence:
+          - variables:
+              parts: "{{ trigger.event.data.action.split('_') }}"
+          - action: dawarich_companion.set_visit_status
+            data:
+              visit_id: "{{ parts[-1] | int }}"
+              status: "{{ parts[-2] | lower }}"

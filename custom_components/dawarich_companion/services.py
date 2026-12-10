@@ -26,6 +26,7 @@ from .const import (
     ATTR_VISIT_ID,
     DOMAIN,
     SERVICE_GET_TRACKS,
+    SERVICE_GET_DAILY_DISTANCE,
     SERVICE_GET_VISITS,
     SERVICE_IMPORT_HISTORY,
     SERVICE_SYNC_ZONES,
@@ -35,7 +36,7 @@ from .const import (
     VISIT_STATUSES,
 )
 from .coordinator import DawarichCoordinator
-from .parsing import as_float, as_int, track_km, normalize_visits, overland_feature, thin_positions, visit_to_json
+from .parsing import as_float, as_int, daily_distance, track_km, normalize_visits, overland_feature, thin_positions, visit_to_json
 
 
 _ENTRY = vol.Optional(ATTR_CONFIG_ENTRY_ID)
@@ -77,6 +78,7 @@ SCHEMA_IMPORT = vol.Schema(
         vol.Optional("min_distance", default=30): vol.All(vol.Coerce(float), vol.Range(min=0, max=1000)),
     }
 )
+SCHEMA_DAILY = vol.Schema({_ENTRY: cv.string, vol.Optional("year"): vol.All(vol.Coerce(int), vol.Range(min=2000, max=2100))})
 SCHEMA_ZONES = vol.Schema({_ENTRY: cv.string, vol.Optional("entity_id"): cv.entity_ids})
 
 MAX_IMPORT_DAYS = 31
@@ -271,6 +273,22 @@ def async_setup_services(hass: HomeAssistant) -> None:
             created.append(name)
         return {"created": created, "skipped": skipped}
 
+    async def get_daily_distance(call: ServiceCall) -> ServiceResponse:
+        coordinator = _coordinator(hass, call)
+        today = dt_util.now().date()
+        year = call.data.get("year", today.year)
+        cached = coordinator.data.insights if coordinator.data else None
+        if year == today.year and cached:
+            raw = cached
+        else:
+            try:
+                raw = await coordinator.client.insights(year)
+            except DawarichError as err:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="api_error", translation_placeholders={"error": str(err)}
+                ) from err
+        return daily_distance(raw if isinstance(raw, dict) else None, today.isoformat())
+
     async def refresh(call: ServiceCall) -> None:
         await _coordinator(hass, call).async_force_slow_refresh()
 
@@ -282,4 +300,5 @@ def async_setup_services(hass: HomeAssistant) -> None:
     hass.services.async_register(DOMAIN, SERVICE_CREATE_NOTE, create_note, SCHEMA_NOTE, SupportsResponse.OPTIONAL)
     hass.services.async_register(DOMAIN, SERVICE_REFRESH, refresh, SCHEMA_REFRESH)
     hass.services.async_register(DOMAIN, SERVICE_IMPORT_HISTORY, import_history, SCHEMA_IMPORT, SupportsResponse.OPTIONAL)
+    hass.services.async_register(DOMAIN, SERVICE_GET_DAILY_DISTANCE, get_daily_distance, SCHEMA_DAILY, SupportsResponse.ONLY)
     hass.services.async_register(DOMAIN, SERVICE_SYNC_ZONES, sync_zones, SCHEMA_ZONES, SupportsResponse.OPTIONAL)

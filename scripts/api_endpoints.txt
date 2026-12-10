@@ -1,0 +1,20 @@
+# Every Dawarich endpoint the integration uses: METHOD path (as in Dawarich's swagger/v1/swagger.yaml)
+get /api/v1/health
+get /api/v1/users/me
+get /api/v1/stats
+get /api/v1/points
+post /api/v1/points
+get /api/v1/visits
+patch /api/v1/visits/{id}
+get /api/v1/tracks
+get /api/v1/residency
+get /api/v1/places
+post /api/v1/places
+get /api/v1/areas
+post /api/v1/areas
+get /api/v1/digests/{year}
+get /api/v1/families/locations
+get /api/v1/photos
+get /api/v1/photos/{id}/thumbnail
+post /api/v1/notes
+get /api/v1/insights

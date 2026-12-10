@@ -182,3 +182,16 @@ sync_zones:
           multiple: true
           filter:
             - domain: zone
+
+get_daily_distance:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dawarich_companion
+    year:
+      selector:
+        number:
+          min: 2000
+          max: 2100
+          mode: box
