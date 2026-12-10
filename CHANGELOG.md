@@ -4,6 +4,8 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+## 2026.12.3 – 2026-12-10
+
 ### Added
 - Country names in Home Assistant's language: *Current country*, *Top country this year* and the country events translate whatever Dawarich stored ("Germany" / "Deutschland") via the ISO code; days per country are merged per country. Attributes `country_code` and `flag`.
 - Action `get_daily_distance`: distance per day and month of a year (from Dawarich insights), e.g. for a year heatmap.
