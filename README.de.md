@@ -32,7 +32,8 @@ Die Integration spricht mit Dawarich **ausschließlich über die öffentliche RE
 - 🌍 **Statistik** – gesamt, dieses Jahr, diesen Monat; Länder, Städte, Tage pro Land, Serien
 - 🩺 **Tracking-Wächter** – Qualitätsbewertung, größte Lücke und ein Reparatur-Hinweis, wenn die Tracking-App nichts mehr sendet
 - 🔔 **Ereignisse** – Ort erreicht/verlassen, Land oder Stadt gewechselt – für eigene Automationen
-- 🧩 **Timeline-Karte** inklusive, wird automatisch geladen
+- 🧩 **Zwei Karten** inklusive, werden automatisch geladen: *Timeline* eines Tages und *Jahresrückblick* (Zahlen, Monate, Heatmap, Länderpass, Verkehrsmittel, Rekorde, Heute vor …)
+- 🗓️ **Jedes Jahr seit dem ersten Punkt** – Jahresrückblick, Rekorde über alle Jahre und *Heute vor …* in früheren Jahren
 - ↩️ **Lücken füllen** – Positionen aus dem Home-Assistant-Verlauf an Dawarich senden
 
 ## Voraussetzungen
@@ -61,7 +62,8 @@ Jedes Dawarich-Konto (z. B. jedes Familienmitglied mit eigenem Key) wird als eig
 | Besuche | *Letzter Besuch*, *Besuche heute* (Liste als Attribut), *Vorgeschlagene Besuche*, *Orte*, Kalender *Besuche* |
 | Heute | *Strecke heute*, *Letzte Fahrt* (Start, Ende, Dauer, Verkehrsmittel als Attribute) |
 | Tracking | *Tracking aktiv* (binär), *Tracking-Qualität* (gut / lückenhaft / aus), *Punkte (24 h)*, *Größte Lücke (24 h)* |
-| Statistik | *Strecke gesamt*, *Punkte gesamt*, *Punkte mit Adresse*, *Länder gesamt*, *Städte gesamt*, *Strecke dieses Jahr* (Monatswerte und Jahresrückblick als Attribute), *Strecke diesen Monat*, *Länder dieses Jahr*, *Städte dieses Jahr*, *Tage mit Bewegung dieses Jahr*, *Aktuelle Serie*, *Längste Serie*, *Häufigstes Land dieses Jahr* (Tage pro Land als Attribut) |
+| Statistik | *Strecke gesamt* (km, Länder und Städte pro Jahr und Rekorde über alle Jahre als Attribute), *Punkte gesamt*, *Punkte mit Adresse*, *Länder gesamt*, *Städte gesamt*, *Strecke dieses Jahr* (Monatswerte und Jahresrückblick als Attribute), *Strecke diesen Monat*, *Länder dieses Jahr*, *Städte dieses Jahr*, *Tage mit Bewegung dieses Jahr*, *Aktuelle Serie*, *Längste Serie*, *Häufigstes Land dieses Jahr* (Tage pro Land als Attribut) |
+| Heute vor … | *Heute vor einem Jahr* – wo du an diesem Datum in früheren Jahren warst (alle Jahre als Attribut, einmal täglich) |
 | Ereignisse | *Ort* (angekommen, verlassen), *Land & Stadt* (Land gewechselt, Stadt gewechselt) |
 | Experimentell | Tracker für *Familienmitglieder*, die ihren Standort teilen, *Neuestes Foto* (Immich / Photoprism über Dawarich) |
 | Diagnose | *Server* (Verbindung), *Server-Version* |
@@ -100,6 +102,19 @@ config_entry_id: …       # nur bei mehreren Konten
 
 Vorgeschlagene Besuche antippen, um sie zu bestätigen oder abzulehnen.
 
+## Jahresrückblick-Karte
+
+```yaml
+type: custom:dawarich-year-card
+title: Mein Jahr          # optional
+year: 2025                # optional, Standard: dieses Jahr
+show_year_picker: true    # zwischen allen Jahren mit Daten wechseln
+sections: [summary, months, heatmap, passport, travel, records, on_this_day]
+config_entry_id: …        # nur bei mehreren Konten
+```
+
+Passt sich dem Theme an (hell und dunkel). Mit `sections` lassen sich kleinere Karten bauen, z. B. nur `[passport]`.
+
 ## Aktionen
 
 | Aktion | Was sie tut |
@@ -110,6 +125,7 @@ Vorgeschlagene Besuche antippen, um sie zu bestätigen oder abzulehnen.
 | `create_place` · `create_note` | Neuer Ort; Notiz an einer Position (Entität, Koordinaten oder neuester Punkt) |
 | `import_history` | Positionen von Trackern/Personen aus dem Home-Assistant-Verlauf an Dawarich senden – füllt Lücken, max. 31 Tage je Aufruf |
 | `sync_zones` | Für jede Home-Assistant-Zone einen Bereich in Dawarich anlegen, falls es dort noch keinen mit dem Namen gibt (passive Zonen ausgenommen) |
+| `get_year` | Alles zu einem Jahr: Strecke, Länder mit Tagen, Monate, Strecke pro Tag, Erstbesuche, Verkehrsmittel, Lieblingsorte, Rekorde, Heute vor … und die Liste aller Jahre |
 | `get_daily_distance` | Strecke pro Tag und pro Monat eines Jahres – für Heatmaps und Diagramme (aus den Dawarich-Insights) |
 | `refresh` | Sofort aktualisieren, inklusive der stündlichen Daten |
 

@@ -19,6 +19,8 @@ from .const import (
     CONF_FORWARD_ENTITIES,
     CONF_FORWARD_MIN_DISTANCE,
     CONF_VERIFY_SSL,
+    YEAR_CARD_FILE,
+    YEAR_CARD_URL,
     DEFAULT_FORWARD_MIN_DISTANCE,
     DOMAIN,
     VERSION,
@@ -43,9 +45,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register actions and the bundled timeline card."""
     async_setup_services(hass)
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(CARD_URL, str(Path(__file__).parent / CARD_FILE), cache_headers=False)]
+        [
+            StaticPathConfig(CARD_URL, str(Path(__file__).parent / CARD_FILE), cache_headers=False),
+            StaticPathConfig(YEAR_CARD_URL, str(Path(__file__).parent / YEAR_CARD_FILE), cache_headers=False),
+        ]
     )
     add_extra_js_url(hass, f"{CARD_URL}?v={VERSION}")
+    add_extra_js_url(hass, f"{YEAR_CARD_URL}?v={VERSION}")
     return True
 
 

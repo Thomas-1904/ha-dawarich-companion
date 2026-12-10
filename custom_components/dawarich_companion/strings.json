@@ -148,6 +148,9 @@
       },
       "largest_gap_24h": {
         "name": "Largest gap (24 h)"
+      },
+      "on_this_day": {
+        "name": "On this day"
       }
     },
     "binary_sensor": {
@@ -405,6 +408,20 @@
     "get_daily_distance": {
       "name": "Get daily distance",
       "description": "Distance per day and month of a year (from Dawarich insights) – for heatmaps and charts.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed with several Dawarich accounts."
+        },
+        "year": {
+          "name": "Year",
+          "description": "Default: this year."
+        }
+      }
+    },
+    "get_year": {
+      "name": "Get year review",
+      "description": "Everything about one year: distance, countries with days, months, daily distance, first visits, travel modes, top places, records and on this day.",
       "fields": {
         "config_entry_id": {
           "name": "Account",

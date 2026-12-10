@@ -440,3 +440,117 @@ def daily_distance(insights: dict[str, Any] | None, until: str | None = None) ->
         "current_streak": as_int(heat.get("currentStreak")),
         "longest_streak": as_int(heat.get("longestStreak")),
     }
+
+
+def years_summary(stats: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Every year with data: km, countries, cities (newest first)."""
+    out = []
+    for item in (stats or {}).get("yearlyStats") or []:
+        year = as_int(item.get("year"))
+        if year is None:
+            continue
+        out.append(
+            {
+                "year": year,
+                "km": as_float(item.get("totalDistanceKm")) or 0,
+                "countries": as_int(item.get("totalCountriesVisited")) or 0,
+                "cities": as_int(item.get("totalCitiesVisited")) or 0,
+            }
+        )
+    out.sort(key=lambda y: y["year"], reverse=True)
+    return out
+
+
+def all_time_records(stats: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Best year by distance, countries and cities, and the busiest month ever."""
+    years = years_summary(stats)
+    if not years:
+        return None
+    best_month = None
+    for item in (stats or {}).get("yearlyStats") or []:
+        for idx, name in enumerate(MONTHS):
+            km = as_float((item.get("monthlyDistanceKm") or {}).get(name))
+            if km and (best_month is None or km > best_month["km"]):
+                best_month = {"year": as_int(item.get("year")), "month": idx + 1, "km": km}
+    pick = lambda key: max(years, key=lambda y: y[key])  # noqa: E731
+    return {
+        "most_km": {"year": pick("km")["year"], "km": pick("km")["km"]},
+        "most_countries": {"year": pick("countries")["year"], "countries": pick("countries")["countries"]},
+        "most_cities": {"year": pick("cities")["year"], "cities": pick("cities")["cities"]},
+        "busiest_month": best_month,
+        "years_tracked": len([y for y in years if y["km"] > 0]),
+    }
+
+
+def year_review(
+    year: int,
+    stats: dict[str, Any] | None,
+    digest: dict[str, Any] | None,
+    residency: dict[str, Any] | None,
+    insights: dict[str, Any] | None,
+    language: str,
+    until: str | None,
+) -> dict[str, Any]:
+    """Everything about one year in one response (for cards and automations)."""
+    ys = year_stats(stats, year) or {}
+    monthly = ys.get("monthlyDistanceKm") or {}
+    daily = daily_distance(insights, until)
+    _, countries = residency_top(residency, language)
+    dg = digest or {}
+    days = daily["days"]
+    farthest = max(days.items(), key=lambda kv: kv[1]) if days else None
+    months_km = [as_float(monthly.get(m)) or 0 for m in MONTHS]
+    busiest = max(range(12), key=lambda i: months_km[i]) if any(months_km) else None
+    first = dg.get("firstTimeVisits") or {}
+    return {
+        "year": year,
+        "km": as_float(ys.get("totalDistanceKm")),
+        "countries": as_int(ys.get("totalCountriesVisited")),
+        "cities": as_int(ys.get("totalCitiesVisited")),
+        "monthly_km": months_km,
+        "days": days,
+        "active_days": daily["active_days"],
+        "longest_streak": daily["longest_streak"],
+        "country_days": countries,
+        "first_time": {
+            "countries": [
+                {"country": country_name(country_code(c), language, c), "code": country_code(c), "flag": flag(country_code(c))}
+                for c in first.get("countries") or []
+            ],
+            "cities": list(first.get("cities") or []),
+        },
+        "top_cities": [
+            {"name": c.get("name"), "minutes": as_int(c.get("minutes"))}
+            for c in ((dg.get("timeSpentByLocation") or {}).get("cities") or [])[:8]
+        ],
+        "travel_modes": {
+            k: as_int((v or {}).get("duration"))
+            for k, v in (((dg.get("travelPatterns") or {}).get("activityBreakdown")) or {}).items()
+            if k != "stationary"
+        },
+        "time_of_day": (dg.get("travelPatterns") or {}).get("timeOfDay"),
+        "year_over_year": dg.get("yearOverYear"),
+        "records": {
+            "farthest_day": {"date": farthest[0], "km": farthest[1]} if farthest and farthest[1] > 0 else None,
+            "busiest_month": {"month": busiest + 1, "km": months_km[busiest]} if busiest is not None else None,
+            "longest_streak": daily["longest_streak"],
+        },
+    }
+
+
+def on_this_day(per_year: dict[int, list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """Places visited on today's date in earlier years (newest first)."""
+    out = []
+    for year in sorted(per_year, reverse=True):
+        visits = [v for v in per_year[year] if v.get("status") != "declined" and (v.get("short_name") or v.get("name"))]
+        if not visits:
+            continue
+        visits.sort(key=lambda v: v.get("duration_min") or 0, reverse=True)
+        names: list[str] = []
+        for v in visits:
+            n = v.get("short_name") or v.get("name")
+            if n not in names and n.strip().lower() not in GENERIC_PLACE_NAMES:
+                names.append(n)
+        if names:
+            out.append({"year": year, "place": names[0], "places": names[:5], "city": visits[0].get("city")})
+    return out

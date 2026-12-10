@@ -38,7 +38,11 @@ from .const import (
 )
 from .countries import country_name, flag
 from .parsing import (
+    all_time_records,
     current_place,
+    on_this_day,
+    year_review,
+    years_summary,
     normalize_family,
     normalize_photos,
     normalize_places,
@@ -75,6 +79,7 @@ class DawarichData:
     place: dict[str, Any] | None = None
     events: list[tuple[str, str, dict[str, Any]]] = field(default_factory=list)
     language: str = "en"
+    on_this_day: list[dict[str, Any]] | None = None
     server_version: str | None = None
     unsupported: set[str] = field(default_factory=set)
     updated: datetime | None = None
@@ -105,6 +110,9 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         self._quality_at: datetime | None = None
         self._times: list[datetime] = []
         self._prev: DawarichData | None = None
+        self._otd: list[dict[str, Any]] | None = None
+        self._otd_day: Any = None
+        self._years: dict[int, tuple[datetime, dict[str, Any]]] = {}
 
     async def _optional(self, key: str, coro: Any) -> Any:
         """Run an optional endpoint; remember 404s so we stop asking."""
@@ -158,6 +166,9 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
                     ),
                 }
                 self._slow_at = now
+            if self.data is not None and self._otd_day != local_now.date() and "visits" not in self._unsupported:
+                self._otd = await self._load_on_this_day(stats, local_now)
+                self._otd_day = local_now.date()
         except DawarichAuthError as err:
             raise ConfigEntryAuthFailed("Dawarich API key rejected") from err
         except DawarichRateLimited as err:
@@ -206,6 +217,7 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
                 float(opts.get(CONF_PLACE_RADIUS, DEFAULT_PLACE_RADIUS)),
             ),
             language=self.hass.config.language or "en",
+            on_this_day=self._otd,
             server_version=self.client.server_version,
             unsupported=set(self._unsupported),
             updated=now,
@@ -297,6 +309,47 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+
+    async def _load_on_this_day(self, stats: Any, local_now: datetime) -> list[dict[str, Any]]:
+        """Visits on today's date in every earlier year with data (once a day)."""
+        per_year: dict[int, list[dict[str, Any]]] = {}
+        for item in years_summary(stats if isinstance(stats, dict) else None)[:20]:
+            year = item["year"]
+            if year >= local_now.year or item["km"] <= 0:
+                continue
+            try:
+                day = local_now.replace(year=year, hour=0, minute=0, second=0, microsecond=0)
+            except ValueError:  # 29 February
+                continue
+            try:
+                raw = await self.client.visits(day, day + timedelta(days=1))
+            except DawarichRateLimited:
+                raise
+            except DawarichError as err:
+                _LOGGER.debug("On-this-day visits for %s failed: %s", year, err)
+                continue
+            per_year[year] = normalize_visits(raw)
+        return on_this_day(per_year)
+
+    async def async_year_review(self, year: int) -> dict[str, Any]:
+        """Year review for any year, cached (1 h for this year, 24 h for past years)."""
+        now = dt_util.utcnow()
+        local_now = dt_util.now()
+        ttl = timedelta(hours=1) if year == local_now.year else timedelta(hours=24)
+        cached = self._years.get(year)
+        if cached and now - cached[0] < ttl:
+            return cached[1]
+        digest = await self._optional("digest", self.client.digest(year))
+        residency = await self._optional("residency", self.client.residency(year))
+        insights = await self._optional("insights", self.client.insights(year))
+        stats = self.data.stats if self.data else None
+        until = local_now.date().isoformat() if year == local_now.year else None
+        review = year_review(year, stats, digest, residency, insights, self.hass.config.language or "en", until)
+        review["years"] = years_summary(stats)
+        review["records_all_time"] = all_time_records(stats)
+        review["on_this_day"] = self.data.on_this_day if self.data else None
+        self._years[year] = (now, review)
+        return review
 
     async def async_force_slow_refresh(self) -> None:
         """Refresh including the hourly data."""

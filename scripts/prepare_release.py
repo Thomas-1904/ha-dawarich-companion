@@ -51,6 +51,9 @@ def main() -> None:
     if n != 1:
         sys.exit("VERSION not found in const.py")
     CONST.write_text(const)
+    for card in (ROOT / "custom_components/dawarich_companion/frontend").glob("*.js"):
+        text = card.read_text()
+        card.write_text(re.sub(r'const CARD_VERSION = "[^"]*";', f'const CARD_VERSION = "{new}";', text))
 
     notes = body + "\n\nFull changelog: [CHANGELOG.md](https://github.com/Thomas-1904/ha-dawarich-companion/blob/main/CHANGELOG.md)\n"
     notes_file.write_text(notes)

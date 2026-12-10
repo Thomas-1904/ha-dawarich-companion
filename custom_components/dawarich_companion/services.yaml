@@ -195,3 +195,16 @@ get_daily_distance:
           min: 2000
           max: 2100
           mode: box
+
+get_year:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dawarich_companion
+    year:
+      selector:
+        number:
+          min: 2000
+          max: 2100
+          mode: box

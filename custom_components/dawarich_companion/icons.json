@@ -82,6 +82,9 @@
       },
       "largest_gap_24h": {
         "default": "mdi:timer-sand"
+      },
+      "on_this_day": {
+        "default": "mdi:calendar-clock"
       }
     },
     "binary_sensor": {
@@ -152,6 +155,9 @@
     },
     "get_daily_distance": {
       "service": "mdi:calendar-blank-multiple"
+    },
+    "get_year": {
+      "service": "mdi:calendar-star"
     }
   }
 }

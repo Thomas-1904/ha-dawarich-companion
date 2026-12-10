@@ -24,6 +24,8 @@ DEFAULT_PLACE_RADIUS: Final = 100  # meters
 VERSION: Final = "2026.12.3"
 CARD_URL: Final = "/dawarich_companion/dawarich-timeline-card.js"
 CARD_FILE: Final = "frontend/dawarich-timeline-card.js"
+YEAR_CARD_URL: Final = "/dawarich_companion/dawarich-year-card.js"
+YEAR_CARD_FILE: Final = "frontend/dawarich-year-card.js"
 
 SERVICE_CREATE_NOTE: Final = "create_note"
 SERVICE_CREATE_PLACE: Final = "create_place"
@@ -50,6 +52,7 @@ SERVICE_REFRESH: Final = "refresh"
 SERVICE_IMPORT_HISTORY: Final = "import_history"
 SERVICE_SYNC_ZONES: Final = "sync_zones"
 SERVICE_GET_DAILY_DISTANCE: Final = "get_daily_distance"
+SERVICE_GET_YEAR: Final = "get_year"
 
 EVENT_COMPANION: Final = "dawarich_companion_event"
 EVENT_PLACE_TYPES: Final = ("arrived", "left")

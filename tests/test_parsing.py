@@ -218,3 +218,25 @@ def test_daily_distance():
     r = parsing.daily_distance(ins, "2026-12-10")
     assert r["days"] == {"2026-11-30": 7.2, "2026-12-03": 3577.7, "2026-12-04": 0.0}
     assert r["months"] == {"2026-11": 7.2, "2026-12": 3577.7} and r["active_days"] == 2 and r["longest_streak"] == 305
+
+
+def test_years_and_records():
+    ys = parsing.years_summary(STATS)
+    assert ys[0]["year"] == 2026 and ys[0]["km"] == 18450
+    rec = parsing.all_time_records(STATS)
+    assert rec["most_km"]["year"] == 2026 and rec["busiest_month"] == {"year": 2026, "month": 12, "km": 3620}
+
+
+def test_year_review_and_on_this_day():
+    ins = {"activityHeatmap": {"dailyData": {"2026-12-03": 3577700, "2026-12-04": 1000}, "longestStreak": 5}}
+    res = {"countries": [{"country_name": "Germany", "iso_a2": "DE", "days": 2}, {"country_name": "Deutschland", "days": 3}]}
+    dg = {"firstTimeVisits": {"countries": ["Czechia"], "cities": ["Prag"]},
+          "travelPatterns": {"activityBreakdown": {"driving": {"duration": 3600}, "stationary": {"duration": 99}}}}
+    r = parsing.year_review(2026, STATS, dg, res, ins, "de", "2026-12-10")
+    assert r["km"] == 18450 and r["country_days"][0]["days"] == 5 and r["country_days"][0]["country"] == "Deutschland"
+    assert r["first_time"]["countries"][0]["country"] == "Tschechien" and r["travel_modes"] == {"driving": 3600}
+    assert r["records"]["farthest_day"] == {"date": "2026-12-03", "km": 3577.7} and r["records"]["busiest_month"]["month"] == 12
+    v = parsing.normalize_visits([{"id": 1, "name": "Strand, Hurghada", "status": "confirmed", "started_at": "2025-12-10T09:00:00Z", "duration": 120},
+                                  {"id": 2, "name": "Unknown", "status": "confirmed", "started_at": "2025-12-10T12:00:00Z", "duration": 300}])
+    otd = parsing.on_this_day({2025: v, 2024: []})
+    assert otd == [{"year": 2025, "place": "Strand", "places": ["Strand"], "city": None}]

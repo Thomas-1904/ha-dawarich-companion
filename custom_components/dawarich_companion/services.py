@@ -27,6 +27,7 @@ from .const import (
     DOMAIN,
     SERVICE_GET_TRACKS,
     SERVICE_GET_DAILY_DISTANCE,
+    SERVICE_GET_YEAR,
     SERVICE_GET_VISITS,
     SERVICE_IMPORT_HISTORY,
     SERVICE_SYNC_ZONES,
@@ -289,6 +290,16 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 ) from err
         return daily_distance(raw if isinstance(raw, dict) else None, today.isoformat())
 
+    async def get_year(call: ServiceCall) -> ServiceResponse:
+        coordinator = _coordinator(hass, call)
+        year = call.data.get("year", dt_util.now().year)
+        try:
+            return await coordinator.async_year_review(year)
+        except DawarichError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="api_error", translation_placeholders={"error": str(err)}
+            ) from err
+
     async def refresh(call: ServiceCall) -> None:
         await _coordinator(hass, call).async_force_slow_refresh()
 
@@ -300,5 +311,6 @@ def async_setup_services(hass: HomeAssistant) -> None:
     hass.services.async_register(DOMAIN, SERVICE_CREATE_NOTE, create_note, SCHEMA_NOTE, SupportsResponse.OPTIONAL)
     hass.services.async_register(DOMAIN, SERVICE_REFRESH, refresh, SCHEMA_REFRESH)
     hass.services.async_register(DOMAIN, SERVICE_IMPORT_HISTORY, import_history, SCHEMA_IMPORT, SupportsResponse.OPTIONAL)
+    hass.services.async_register(DOMAIN, SERVICE_GET_YEAR, get_year, SCHEMA_DAILY, SupportsResponse.ONLY)
     hass.services.async_register(DOMAIN, SERVICE_GET_DAILY_DISTANCE, get_daily_distance, SCHEMA_DAILY, SupportsResponse.ONLY)
     hass.services.async_register(DOMAIN, SERVICE_SYNC_ZONES, sync_zones, SCHEMA_ZONES, SupportsResponse.OPTIONAL)

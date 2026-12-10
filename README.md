@@ -32,7 +32,8 @@ The integration talks to Dawarich **only through its public REST API (`/api/v1`)
 - 🌍 **Statistics** – total, this year and this month; countries, cities, days per country, streaks
 - 🩺 **Tracking watchdog** – quality rating, largest gap, and a repair notice when your tracking app stops sending
 - 🔔 **Events** – arrived / left a place, country or city changed – for your own automations
-- 🧩 **Timeline card** included, registered automatically
+- 🧩 **Two cards** included, registered automatically: a day *timeline* and a *year in review* (stats, months, heatmap, passport, travel modes, records, on this day)
+- 🗓️ **Every year since your first point** – year review, all-time records and *on this day* in earlier years
 - ↩️ **Fill gaps** – send positions from Home Assistant's history to Dawarich
 
 ## Requirements
@@ -61,7 +62,8 @@ Each Dawarich account (e.g. each family member with their own key) is added as i
 | Visits | *Last visit*, *Visits today* (list as attribute), *Suggested visits*, *Places*, calendar *Visits* |
 | Today | *Distance today*, *Last trip* (start, end, duration, mode as attributes) |
 | Tracking | *Tracking active* (binary), *Tracking quality* (good / patchy / off), *Points (24 h)*, *Largest gap (24 h)* |
-| Statistics | *Total distance*, *Points tracked*, *Geocoded points*, *Countries visited*, *Cities visited*, *Distance this year* (monthly values and yearly digest as attributes), *Distance this month*, *Countries this year*, *Cities this year*, *Days with movement this year*, *Current streak*, *Longest streak*, *Top country this year* (days per country as attribute) |
+| Statistics | *Total distance* (km, countries and cities per year and all-time records as attributes), *Points tracked*, *Geocoded points*, *Countries visited*, *Cities visited*, *Distance this year* (monthly values and yearly digest as attributes), *Distance this month*, *Countries this year*, *Cities this year*, *Days with movement this year*, *Current streak*, *Longest streak*, *Top country this year* (days per country as attribute) |
+| On this day | *On this day* – where you were on today's date in earlier years (all years as attribute, refreshed once a day) |
 | Events | *Place* (arrived, left), *Country & city* (country_changed, city_changed) |
 | Experimental | *Family* trackers for members who share their location, *Latest photo* (Immich / Photoprism through Dawarich) |
 | Diagnostic | *Server* (connectivity), *Server version* |
@@ -100,6 +102,19 @@ config_entry_id: …       # only with more than one account
 
 Tap a suggested visit to confirm or decline it.
 
+## Year in review card
+
+```yaml
+type: custom:dawarich-year-card
+title: My year            # optional
+year: 2025                # optional, default: this year
+show_year_picker: true    # switch between all years with data
+sections: [summary, months, heatmap, passport, travel, records, on_this_day]
+config_entry_id: …        # only with more than one account
+```
+
+Follows your theme (light and dark). Use `sections` to build smaller cards, e.g. only `[passport]`.
+
 ## Actions
 
 | Action | What it does |
@@ -110,6 +125,7 @@ Tap a suggested visit to confirm or decline it.
 | `create_place` · `create_note` | New place; note at a position (entity, coordinates or the newest point) |
 | `import_history` | Send positions of trackers/persons from Home Assistant's history to Dawarich – fills gaps, max. 31 days per call |
 | `sync_zones` | Create a Dawarich area for every Home Assistant zone that does not exist there yet (by name, passive zones skipped) |
+| `get_year` | Everything about one year: distance, countries with days, months, daily distance, first visits, travel modes, top places, records, on this day and the list of all years |
 | `get_daily_distance` | Distance per day and per month of a year – for heatmaps and charts (from Dawarich insights) |
 | `refresh` | Refresh now, including the hourly data |
 

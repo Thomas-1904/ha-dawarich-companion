@@ -21,7 +21,7 @@ from homeassistant.util import dt as dt_util
 from .coordinator import DawarichConfigEntry, DawarichCoordinator, DawarichData
 from .entity import DawarichEntity
 from .countries import country_name, flag
-from .parsing import as_float, as_int, month_distance, residency_top, visit_to_json, year_stats
+from .parsing import all_time_records, years_summary, as_float, as_int, month_distance, residency_top, visit_to_json, year_stats
 
 PARALLEL_UPDATES = 0
 
@@ -159,6 +159,7 @@ SENSORS: tuple[DawarichSensorDescription, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
         suggested_display_precision=0,
         value_fn=_stat("totalDistanceKm"),
+        attrs_fn=lambda d, now: {"years": years_summary(d.stats), "records": all_time_records(d.stats)} if d.stats else None,
     ),
     DawarichSensorDescription(
         key="total_points",
@@ -332,6 +333,12 @@ SENSORS: tuple[DawarichSensorDescription, ...] = (
         available_fn=lambda d: d.quality is not None,
     ),
     DawarichSensorDescription(
+        key="on_this_day",
+        value_fn=lambda d, now: (d.on_this_day or [{}])[0].get("place") if d.on_this_day else None,
+        attrs_fn=lambda d, now: {"years": d.on_this_day} if d.on_this_day is not None else None,
+        available_fn=lambda d: "visits" not in d.unsupported,
+    ),
+    DawarichSensorDescription(
         key="server_version",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda d, now: d.server_version,
@@ -351,6 +358,12 @@ class DawarichSensor(DawarichEntity, SensorEntity):
     """A Dawarich sensor."""
 
     entity_description: DawarichSensorDescription
+    _unrecorded_attributes = frozenset(
+        {
+            "years", "records", "monthly_km", "first_time_visits", "time_spent_by_location", "travel_patterns",
+            "year_over_year", "comparison", "visits", "countries",
+        }
+    )
 
     def __init__(self, coordinator: DawarichCoordinator, description: DawarichSensorDescription) -> None:
         super().__init__(coordinator, description.key)
