@@ -4,6 +4,8 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+## 2026.12.4 – 2026-12-10
+
 ### Added
 - **Year in review card** `custom:dawarich-year-card` (bundled, registered automatically): year picker for every year with data, stamps, months, daily heatmap, passport with flags and first visits, travel modes, time of day, top places, records and on this day. Follows the theme, `sections` option for smaller cards.
 - Action `get_year`: everything about one year in one response, cached (1 h this year, 24 h past years).

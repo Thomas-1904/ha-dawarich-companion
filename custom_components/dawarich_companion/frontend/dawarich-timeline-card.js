@@ -2,7 +2,7 @@
  * type: custom:dawarich-timeline-card
  * options: title, config_entry_id, days (1-14, default 7), show_tracks (default true)
  */
-const CARD_VERSION = "2026.12.0";
+const CARD_VERSION = "2026.12.4";
 const DOMAIN = "dawarich_companion";
 
 const esc = (s) =>
