@@ -1,0 +1,162 @@
+"""Tests for the pure parsing helpers (run: python -m pytest tests)."""
+
+from datetime import datetime, timezone
+import importlib.util
+from pathlib import Path
+
+_spec = importlib.util.spec_from_file_location(
+    "parsing", Path(__file__).parents[1] / "custom_components/dawarich_companion/parsing.py"
+)
+parsing = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(parsing)
+
+STATS = {
+    "totalDistanceKm": 337104,
+    "totalPointsTracked": 340732,
+    "totalReverseGeocodedPoints": 340729,
+    "totalCountriesVisited": 20,
+    "totalCitiesVisited": 207,
+    "yearlyStats": [
+        {
+            "year": 2026,
+            "totalDistanceKm": 18450,
+            "totalCountriesVisited": 4,
+            "totalCitiesVisited": 61,
+            "monthlyDistanceKm": {"january": 900, "december": 3620},
+        }
+    ],
+}
+
+
+def test_year_and_month():
+    assert parsing.year_stats(STATS, 2026)["totalDistanceKm"] == 18450
+    assert parsing.year_stats(STATS, 2025) is None
+    assert parsing.month_distance(STATS, 2026, 12) == 3620.0
+    assert parsing.month_distance(STATS, 2026, 5) is None
+
+
+def test_parse_time():
+    assert parsing.parse_time(1765360000) == datetime.fromtimestamp(1765360000, tz=timezone.utc)
+    assert parsing.parse_time(1765360000000) == datetime.fromtimestamp(1765360000, tz=timezone.utc)
+    assert parsing.parse_time("2026-12-09T18:10:00Z").hour == 18
+    assert parsing.parse_time("2026-12-09T19:10:00+01:00").hour == 18
+    assert parsing.parse_time("nope") is None
+
+
+def test_visits():
+    raw = [
+        {
+            "id": 2,
+            "name": "100 Montaditos, Calle del Príncipe, 18, Madrid",
+            "status": "suggested",
+            "started_at": "2026-12-09T18:10:00Z",
+            "ended_at": "2026-12-09T19:30:00Z",
+            "duration": 80,
+            "place": {"id": 9, "name": "100 Montaditos", "latitude": "40.41", "longitude": "-3.70", "city": "Madrid", "country": "Spain"},
+        },
+        {"id": 1, "name": "Home", "status": "confirmed", "started_at": "2026-12-09T08:00:00Z", "ended_at": None, "place": {}},
+        {"id": 3, "started_at": None},
+    ]
+    visits = parsing.normalize_visits(raw)
+    assert [v["id"] for v in visits] == [1, 2]
+    assert visits[1]["short_name"] == "100 Montaditos"
+    assert visits[1]["latitude"] == 40.41 and visits[1]["city"] == "Madrid"
+    assert visits[0]["duration_min"] is None
+    assert parsing.normalize_visits({"visits": raw})[0]["id"] == 1
+    assert parsing.visit_to_json(visits[1])["start"].startswith("2026-12-09T18:10")
+
+
+def test_point_and_residency():
+    p = parsing.normalize_point({"timestamp": 1765360000, "latitude": 27.0, "longitude": 33.9, "battery": 81.4, "accuracy": "12"})
+    assert p["battery"] == 81 and p["accuracy"] == 12.0
+    assert parsing.normalize_point(None) is None
+    top, lst = parsing.residency_top(
+        {"countries": [{"country_name": "Egypt", "country_code": "EG", "days": 8}, {"country_name": "Germany", "country_code": "DE", "days": 300}]}
+    )
+    assert top == "Germany" and lst[1]["days"] == 8
+
+
+def test_family_photos_overland():
+    fam = parsing.normalize_family(
+        {"locations": [{"user_id": 7, "email": "kaya@example.org", "latitude": "51.1", "longitude": "6.9", "battery": 55, "timestamp": 1765360000},
+                       {"user_id": 8, "email": "x@example.org"}]}
+    )
+    assert len(fam) == 1 and fam[0]["user_id"] == "7" and fam[0]["battery"] == 55
+    photos = parsing.normalize_photos([
+        {"id": 1, "source": "immich", "localDateTime": "2026-12-09T10:00:00Z", "city": "Hurghada"},
+        {"id": 2, "source": "immich", "localDateTime": "2026-12-10T09:00:00Z"},
+    ])
+    assert photos[0]["id"] == "2"
+    f = parsing.overland_feature(51.1, 6.9, datetime(2026, 12, 10, 9, 0, tzinfo=timezone.utc), "person.me", accuracy=12, battery=80)
+    assert f["geometry"]["coordinates"] == [6.9, 51.1]
+    assert f["properties"]["battery_level"] == 0.8 and f["properties"]["device_id"] == "person.me"
+
+
+def test_blueprints_load():
+    import yaml
+
+    class Loader(yaml.SafeLoader):
+        pass
+
+    Loader.add_constructor("!input", lambda loader, node: ("input", loader.construct_scalar(node)))
+    for path in (Path(__file__).parents[1] / "blueprints").rglob("*.yaml"):
+        data = yaml.load(path.read_text(), Loader=Loader)
+        assert data["blueprint"]["domain"] == "automation"
+
+
+def test_translations_cover_entities():
+    import json
+
+    base = Path(__file__).parents[1] / "custom_components/dawarich_companion"
+    en = json.loads((base / "translations/en.json").read_text())
+    de = json.loads((base / "translations/de.json").read_text())
+    for platform, keys in en["entity"].items():
+        assert set(keys) == set(de["entity"][platform]), platform
+    assert set(en["services"]) == set(de["services"])
+
+
+def _t(h, m=0):
+    return datetime(2026, 12, 10, h, m, tzinfo=timezone.utc)
+
+
+def test_tracking_quality():
+    now = _t(12)
+    dense = [now - parsing.timedelta(minutes=15 * i) for i in range(96)]
+    assert parsing.tracking_quality(dense, now, 6)["quality"] == "good"
+    gap = [t for t in dense if not (_t(2) <= t <= _t(8))]
+    q = parsing.tracking_quality(gap, now, 6)
+    assert q["quality"] == "patchy" and q["largest_gap_min"] >= 360
+    assert parsing.tracking_quality([_t(1)], now, 6)["quality"] == "off"
+    assert parsing.tracking_quality([], now, 6) == {"points": 0, "largest_gap_min": 1440, "quality": "off"}
+
+
+def test_tracks_and_km():
+    raw = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"id": 2, "start_at": "2026-12-10T08:00:00Z", "end_at": "2026-12-10T08:30:00Z",
+                                           "distance": 12500, "duration": 1800, "dominant_mode": "driving"}},
+        {"type": "Feature", "properties": {"id": 1, "start_at": "2026-12-10T07:00:00Z", "distance": 4.2}},
+    ]}
+    tracks = parsing.normalize_tracks(raw)
+    assert [t["id"] for t in tracks] == [1, 2]
+    assert tracks[1]["km"] == 12.5 and tracks[1]["duration_min"] == 30 and tracks[0]["km"] == 4.2
+
+
+def test_current_place():
+    point = {"timestamp": _t(12), "latitude": 51.0, "longitude": 6.9}
+    places = parsing.normalize_places([{"id": 7, "name": "Büro, Köln", "latitude": 51.0004, "longitude": 6.9}])
+    p = parsing.current_place([], point, places, 100)
+    assert p["name"] == "Büro" and p["source"] == "place" and 40 <= p["distance_m"] <= 50
+    assert parsing.current_place([], point, places, 20) is None
+    visit = parsing.normalize_visit({"id": 1, "name": "Zuhause, Monheim", "status": "confirmed",
+                                     "started_at": "2026-12-10T09:00:00Z", "ended_at": "2026-12-10T11:55:00Z"})
+    v = parsing.current_place([visit], point, places, 100)
+    assert v["source"] == "visit" and v["name"] == "Zuhause"
+
+
+def test_thin_positions():
+    rows = [(_t(10, i), 51.0 + i * 0.00001, 6.9) for i in range(10)]  # ~1 m apart, 1 min apart
+    assert parsing.thin_positions(rows, 30) == [0]
+    rows.append((_t(10, 30), 51.0, 6.9))
+    assert parsing.thin_positions(rows, 30) == [0, 10]
+    rows.append((_t(10, 31), 51.01, 6.9))
+    assert parsing.thin_positions(rows, 30)[-1] == 11

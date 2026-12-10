@@ -1,0 +1,184 @@
+get_visits:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dawarich_companion
+    start:
+      required: true
+      selector:
+        datetime:
+    end:
+      required: true
+      selector:
+        datetime:
+
+get_tracks:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dawarich_companion
+    start:
+      required: true
+      selector:
+        datetime:
+    end:
+      required: true
+      selector:
+        datetime:
+
+set_visit_status:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dawarich_companion
+    visit_id:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 999999999
+          mode: box
+    status:
+      required: true
+      selector:
+        select:
+          translation_key: visit_status
+          options:
+            - suggested
+            - confirmed
+            - declined
+
+rename_visit:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dawarich_companion
+    visit_id:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 999999999
+          mode: box
+    name:
+      required: true
+      selector:
+        text:
+
+create_place:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dawarich_companion
+    name:
+      required: true
+      selector:
+        text:
+    latitude:
+      required: true
+      selector:
+        number:
+          min: -90
+          max: 90
+          step: any
+          mode: box
+    longitude:
+      required: true
+      selector:
+        number:
+          min: -180
+          max: 180
+          step: any
+          mode: box
+
+create_note:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dawarich_companion
+    title:
+      required: true
+      selector:
+        text:
+    body:
+      selector:
+        text:
+          multiline: true
+    entity_id:
+      selector:
+        entity:
+          domain:
+            - device_tracker
+            - person
+    latitude:
+      selector:
+        number:
+          min: -90
+          max: 90
+          step: any
+          mode: box
+    longitude:
+      selector:
+        number:
+          min: -180
+          max: 180
+          step: any
+          mode: box
+
+refresh:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dawarich_companion
+
+import_history:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dawarich_companion
+    entity_id:
+      required: true
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: device_tracker
+            - domain: person
+    start:
+      required: true
+      selector:
+        datetime:
+    end:
+      required: true
+      selector:
+        datetime:
+    min_distance:
+      default: 30
+      selector:
+        number:
+          min: 0
+          max: 1000
+          step: 5
+          unit_of_measurement: m
+          mode: box
+
+sync_zones:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dawarich_companion
+    entity_id:
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: zone

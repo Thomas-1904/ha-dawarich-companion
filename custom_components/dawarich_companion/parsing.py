@@ -1,0 +1,384 @@
+"""Pure helpers that turn Dawarich API payloads into values.
+
+This module has no Home Assistant imports so it can be unit tested in isolation.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+import math
+from typing import Any
+
+MONTHS = (
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+)
+
+
+def as_float(value: Any) -> float | None:
+    """Return value as float or None."""
+    try:
+        if value is None or value == "":
+            return None
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def as_int(value: Any) -> int | None:
+    """Return value as int or None."""
+    number = as_float(value)
+    return None if number is None else int(round(number))
+
+
+def parse_time(value: Any) -> datetime | None:
+    """Parse an ISO string or unix timestamp (seconds or milliseconds) to aware UTC."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, (int, float)) or (isinstance(value, str) and value.isdigit()):
+        number = float(value)
+        if number > 1e12:  # milliseconds
+            number /= 1000
+        return datetime.fromtimestamp(number, tz=timezone.utc)
+    if isinstance(value, str):
+        text = value.strip().replace("Z", "+00:00")
+        try:
+            parsed = datetime.fromisoformat(text)
+        except ValueError:
+            return None
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
+    return None
+
+
+def year_stats(stats: dict[str, Any] | None, year: int) -> dict[str, Any] | None:
+    """Return the yearlyStats entry for a year."""
+    if not stats:
+        return None
+    for item in stats.get("yearlyStats") or []:
+        if as_int(item.get("year")) == year:
+            return item
+    return None
+
+
+def month_distance(stats: dict[str, Any] | None, year: int, month: int) -> float | None:
+    """Return the distance in km for a given month (1-12)."""
+    item = year_stats(stats, year)
+    if not item:
+        return None
+    monthly = item.get("monthlyDistanceKm") or {}
+    return as_float(monthly.get(MONTHS[month - 1]))
+
+
+def short_name(name: str | None) -> str | None:
+    """Return the part of a geocoded name before the first comma.
+
+    "100 Montaditos, Calle del Principe, 18, Madrid" -> "100 Montaditos"
+    """
+    if not name:
+        return None
+    first = name.split(",")[0].strip()
+    return first or name.strip()
+
+
+def normalize_visit(raw: dict[str, Any]) -> dict[str, Any] | None:
+    """Normalize a visit object from /api/v1/visits."""
+    start = parse_time(raw.get("started_at"))
+    if start is None:
+        return None
+    end = parse_time(raw.get("ended_at"))
+    place = raw.get("place") or {}
+    name = raw.get("name") or place.get("name")
+    duration = as_float(raw.get("duration"))
+    if duration is None and end is not None:
+        duration = (end - start).total_seconds() / 60
+    return {
+        "id": raw.get("id"),
+        "name": name,
+        "short_name": short_name(name),
+        "status": raw.get("status"),
+        "start": start,
+        "end": end,
+        "duration_min": None if duration is None else round(duration),
+        "latitude": as_float(place.get("latitude")),
+        "longitude": as_float(place.get("longitude")),
+        "city": place.get("city"),
+        "country": place.get("country"),
+        "place_id": place.get("id"),
+    }
+
+
+def normalize_visits(raw: Any) -> list[dict[str, Any]]:
+    """Normalize a visits response (list or {"visits": [...]}) sorted by start."""
+    items = raw.get("visits", raw.get("data", [])) if isinstance(raw, dict) else raw
+    visits = [v for v in (normalize_visit(x) for x in (items or []) if isinstance(x, dict)) if v]
+    visits.sort(key=lambda v: v["start"])
+    return visits
+
+
+def visit_to_json(visit: dict[str, Any]) -> dict[str, Any]:
+    """Return a JSON-serialisable copy of a normalized visit."""
+    out = dict(visit)
+    for key in ("start", "end"):
+        if isinstance(out.get(key), datetime):
+            out[key] = out[key].isoformat()
+    return out
+
+
+def normalize_point(raw: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Normalize a point object from /api/v1/points."""
+    if not raw:
+        return None
+    ts = parse_time(raw.get("timestamp"))
+    if ts is None:
+        return None
+    return {
+        "timestamp": ts,
+        "latitude": as_float(raw.get("latitude")),
+        "longitude": as_float(raw.get("longitude")),
+        "accuracy": as_float(raw.get("accuracy")),
+        "altitude": as_float(raw.get("altitude")),
+        "velocity": as_float(raw.get("velocity")),
+        "battery": as_int(raw.get("battery")),
+        "battery_status": raw.get("battery_status"),
+        "city": raw.get("city"),
+        "country": raw.get("country"),
+        "tracker_id": raw.get("tracker_id"),
+    }
+
+
+def _first(d: dict[str, Any], *keys: str) -> Any:
+    for key in keys:
+        if d.get(key) not in (None, ""):
+            return d[key]
+    return None
+
+
+def normalize_family(raw: Any) -> list[dict[str, Any]]:
+    """Normalize /families/locations into members with a position.
+
+    The schema is only loosely documented, so several common key names are accepted.
+    """
+    items = raw.get("locations", raw.get("data", [])) if isinstance(raw, dict) else raw
+    out: list[dict[str, Any]] = []
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        loc = item.get("location") if isinstance(item.get("location"), dict) else item
+        lat = as_float(_first(loc, "latitude", "lat"))
+        lon = as_float(_first(loc, "longitude", "lon", "lng"))
+        uid = _first(item, "user_id", "id", "email")
+        if lat is None or lon is None or uid is None:
+            continue
+        out.append(
+            {
+                "user_id": str(uid),
+                "name": _first(item, "name", "email", "email_initial") or f"Member {uid}",
+                "latitude": lat,
+                "longitude": lon,
+                "accuracy": as_float(_first(loc, "accuracy", "acc")),
+                "battery": as_int(_first(loc, "battery", "batt", "battery_level")),
+                "timestamp": parse_time(_first(loc, "timestamp", "recorded_at", "updated_at", "tst")),
+            }
+        )
+    return out
+
+
+def normalize_photos(raw: Any) -> list[dict[str, Any]]:
+    """Normalize /photos, newest first."""
+    items = raw.get("photos", raw.get("data", [])) if isinstance(raw, dict) else raw
+    out = []
+    for p in items or []:
+        if not isinstance(p, dict) or p.get("id") is None:
+            continue
+        out.append(
+            {
+                "id": str(p["id"]),
+                "source": p.get("source") or "immich",
+                "taken": parse_time(p.get("localDateTime")),
+                "city": p.get("city"),
+                "country": p.get("country"),
+                "file": p.get("originalFileName"),
+            }
+        )
+    out.sort(key=lambda p: p["taken"] or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
+    return out
+
+
+def overland_feature(
+    lat: float, lon: float, when: datetime, device_id: str, accuracy: float | None = None,
+    altitude: float | None = None, speed: float | None = None, battery: int | None = None,
+) -> dict[str, Any]:
+    """Build one GeoJSON feature in the Overland format accepted by /api/v1/points."""
+    props: dict[str, Any] = {"timestamp": when.astimezone(timezone.utc).isoformat(), "device_id": device_id}
+    if accuracy is not None:
+        props["horizontal_accuracy"] = accuracy
+    if altitude is not None:
+        props["altitude"] = altitude
+    if speed is not None:
+        props["speed"] = speed
+    if battery is not None:
+        props["battery_level"] = round(battery / 100, 2)
+    return {"type": "Feature", "geometry": {"type": "Point", "coordinates": [lon, lat]}, "properties": props}
+
+
+def residency_top(residency: dict[str, Any] | None) -> tuple[str | None, list[dict[str, Any]]]:
+    """Return (country with most days, list of {country, code, days})."""
+    if not residency:
+        return None, []
+    countries = [
+        {
+            "country": c.get("country_name"),
+            "code": c.get("country_code"),
+            "days": as_int(c.get("days")) or 0,
+        }
+        for c in residency.get("countries") or []
+        if isinstance(c, dict)
+    ]
+    countries.sort(key=lambda c: c["days"], reverse=True)
+    return (countries[0]["country"] if countries else None), countries
+
+
+def distance_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Great-circle distance in metres."""
+    r = 6371000.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(a))
+
+
+def track_km(value: Any) -> float | None:
+    """Track distance in km. Dawarich stores metres; small values are taken as km already."""
+    v = as_float(value)
+    if v is None:
+        return None
+    return round(v / 1000, 2) if v > 300 else round(v, 2)
+
+
+def normalize_tracks(raw: Any) -> list[dict[str, Any]]:
+    """Normalize /tracks (GeoJSON FeatureCollection or list), sorted by start."""
+    if isinstance(raw, dict):
+        items = raw.get("features") or raw.get("tracks") or raw.get("data") or []
+    else:
+        items = raw or []
+    out: list[dict[str, Any]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        p = item.get("properties") if isinstance(item.get("properties"), dict) else item
+        start = parse_time(p.get("start_at"))
+        end = parse_time(p.get("end_at"))
+        if start is None:
+            continue
+        duration = as_float(p.get("duration"))
+        if duration is not None and duration > 1440:  # seconds
+            duration = duration / 60
+        if duration is None and end is not None:
+            duration = (end - start).total_seconds() / 60
+        out.append(
+            {
+                "id": item.get("id", p.get("id")),
+                "start": start,
+                "end": end,
+                "km": track_km(p.get("distance")),
+                "duration_min": None if duration is None else round(duration),
+                "avg_speed": as_float(p.get("avg_speed")),
+                "mode": p.get("dominant_mode"),
+                "emoji": p.get("dominant_mode_emoji"),
+            }
+        )
+    out.sort(key=lambda t: t["start"])
+    return out
+
+
+def point_times(raw: Any) -> list[datetime]:
+    """Timestamps of a /points response, sorted ascending."""
+    items = raw.get("points", raw.get("data", [])) if isinstance(raw, dict) else raw
+    times = [t for t in (parse_time(p.get("timestamp")) for p in items or [] if isinstance(p, dict)) if t]
+    times.sort()
+    return times
+
+
+def tracking_quality(times: list[datetime], now: datetime, stale_hours: float) -> dict[str, Any]:
+    """Rate the last 24 hours of tracking: good, patchy or off."""
+    since = now - timedelta(hours=24)
+    window = sorted(t for t in times if since <= t <= now)
+    edges = [since, *window, now]
+    gap = max((b - a).total_seconds() for a, b in zip(edges, edges[1:])) / 60
+    if not window or (now - window[-1]) > timedelta(hours=stale_hours):
+        quality = "off"
+    elif gap > 240 or len(window) < 24:
+        quality = "patchy"
+    else:
+        quality = "good"
+    return {"points": len(window), "largest_gap_min": round(gap), "quality": quality}
+
+
+def normalize_places(raw: Any) -> list[dict[str, Any]]:
+    """Places with a position, tolerant to key names."""
+    items = raw.get("places", raw.get("data", [])) if isinstance(raw, dict) else raw
+    out = []
+    for p in items or []:
+        if not isinstance(p, dict):
+            continue
+        lat = as_float(_first(p, "latitude", "lat"))
+        lon = as_float(_first(p, "longitude", "lon", "lng"))
+        if lat is None or lon is None:
+            continue
+        out.append({"id": p.get("id"), "name": p.get("name"), "latitude": lat, "longitude": lon})
+    return out
+
+
+def current_place(
+    visits: list[dict[str, Any]],
+    point: dict[str, Any] | None,
+    places: list[dict[str, Any]],
+    radius: float,
+) -> dict[str, Any] | None:
+    """Where the user is right now: an open visit, else the nearest known place within radius."""
+    ref = point["timestamp"] if point else None
+    for v in reversed(visits):
+        if v["status"] == "declined" or not v["name"]:
+            continue
+        if v["end"] is None or (ref is not None and v["end"] >= ref - timedelta(minutes=10)):
+            return {"name": v["short_name"] or v["name"], "full_name": v["name"], "source": "visit",
+                    "since": v["start"], "place_id": v["place_id"], "distance_m": None}
+        break
+    if not point or point.get("latitude") is None or point.get("longitude") is None:
+        return None
+    best = None
+    for p in places:
+        if not p["name"]:
+            continue
+        d = distance_m(point["latitude"], point["longitude"], p["latitude"], p["longitude"])
+        if d <= radius and (best is None or d < best[0]):
+            best = (d, p)
+    if best is None:
+        return None
+    return {"name": short_name(best[1]["name"]), "full_name": best[1]["name"], "source": "place",
+            "since": None, "place_id": best[1]["id"], "distance_m": round(best[0])}
+
+
+def thin_positions(
+    rows: list[tuple[datetime, float, float]], min_distance: float, heartbeat: timedelta = timedelta(minutes=15)
+) -> list[int]:
+    """Indexes of positions worth sending: moved >= min_distance or heartbeat elapsed."""
+    keep: list[int] = []
+    last: tuple[datetime, float, float] | None = None
+    for i, (when, lat, lon) in enumerate(rows):
+        if last is None or distance_m(last[1], last[2], lat, lon) >= min_distance or when - last[0] >= heartbeat:
+            keep.append(i)
+            last = (when, lat, lon)
+    return keep

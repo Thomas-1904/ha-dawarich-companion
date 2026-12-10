@@ -1,0 +1,52 @@
+blueprint:
+  name: Dawarich – new country entered
+  description: >-
+    Notifies you when the "Current country" sensor of Companion for Dawarich
+    changes to another country (based on the newest Dawarich point).
+  domain: automation
+  source_url: https://github.com/Thomas-1904/ha-dawarich-companion/blob/main/blueprints/automation/dawarich_companion/new_country.yaml
+  input:
+    country_sensor:
+      name: Current country sensor
+      selector:
+        entity:
+          filter:
+            - integration: dawarich_companion
+              domain: sensor
+    notify_device:
+      name: Phone to notify
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    greeting:
+      name: Greeting
+      default: Welcome to
+      selector:
+        text:
+
+mode: queued
+
+variables:
+  greeting: !input greeting
+
+triggers:
+  - trigger: state
+    entity_id: !input country_sensor
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.from_state is not none
+         and trigger.from_state.state not in ['unknown', 'unavailable', '', 'None']
+         and trigger.to_state.state not in ['unknown', 'unavailable', '', 'None']
+         and trigger.from_state.state != trigger.to_state.state }}
+
+actions:
+  - device_id: !input notify_device
+    domain: mobile_app
+    type: notify
+    title: "{{ greeting }} {{ trigger.to_state.state }}"
+    message: >-
+      {% set city = state_attr(trigger.entity_id, 'city') %}{{ city ~ ', ' if city else '' }}{{ trigger.to_state.state }}
+      – coming from {{ trigger.from_state.state }}.

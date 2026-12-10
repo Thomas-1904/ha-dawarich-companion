@@ -1,0 +1,416 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Companion for Dawarich",
+        "description": "Verbinde deinen Dawarich-Server. Den API-Key findest du in Dawarich unter Konto.",
+        "data": {
+          "url": "Server-Adresse",
+          "api_key": "API-Key",
+          "verify_ssl": "SSL-Zertifikat prüfen"
+        },
+        "data_description": {
+          "url": "Zum Beispiel http://192.168.1.10:3000"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neuer API-Key",
+        "description": "Dawarich hat den API-Key abgelehnt. Bitte einen gültigen eingeben.",
+        "data": {
+          "api_key": "API-Key"
+        }
+      },
+      "reconfigure": {
+        "title": "Dawarich neu konfigurieren",
+        "description": "Server-Adresse, API-Key oder Zertifikatsprüfung ändern.",
+        "data": {
+          "url": "Server-Adresse",
+          "api_key": "API-Key",
+          "verify_ssl": "SSL-Zertifikat prüfen"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Server nicht erreichbar.",
+      "invalid_auth": "Ungültiger API-Key.",
+      "unknown": "Unerwarteter Fehler."
+    },
+    "abort": {
+      "already_configured": "Dieses Konto ist bereits eingerichtet.",
+      "reauth_successful": "API-Key aktualisiert.",
+      "reconfigure_successful": "Einstellungen aktualisiert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen",
+        "data": {
+          "scan_interval": "Abfrageintervall",
+          "stale_hours": "Tracking-Alarm nach",
+          "visit_days": "Tage mit Besuchen",
+          "repair_on_stale": "Reparatur-Hinweis bei Tracking-Ausfall",
+          "forward_entities": "Diese Tracker an Dawarich senden",
+          "forward_min_distance": "Mindestabstand zwischen gesendeten Punkten",
+          "place_radius": "Umkreis für Orte"
+        },
+        "data_description": {
+          "stale_hours": "„Tracking aktiv“ geht aus, wenn so lange kein neuer Punkt kam.",
+          "visit_days": "Wie viele Tage die Besuchs-Sensoren zurückschauen.",
+          "forward_entities": "Optional. Positionen dieser Geräte-Tracker oder Personen werden an Dawarich gesendet (Overland-Format). Nicht zusammen mit einer App oder Integration nutzen, die dasselbe Gerät schon sendet.",
+          "forward_min_distance": "Ein Punkt wird gesendet, wenn sich der Tracker mindestens so weit bewegt hat, spätestens alle 15 Minuten.",
+          "place_radius": "Abstand zu einem bekannten Dawarich-Ort, der noch als „dort“ zählt (Aktueller Ort)."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "total_distance": {
+        "name": "Strecke gesamt"
+      },
+      "total_points": {
+        "name": "Punkte gesamt"
+      },
+      "geocoded_points": {
+        "name": "Punkte mit Adresse"
+      },
+      "countries_total": {
+        "name": "Länder gesamt"
+      },
+      "cities_total": {
+        "name": "Städte gesamt"
+      },
+      "distance_year": {
+        "name": "Strecke dieses Jahr"
+      },
+      "distance_month": {
+        "name": "Strecke diesen Monat"
+      },
+      "countries_year": {
+        "name": "Länder dieses Jahr"
+      },
+      "cities_year": {
+        "name": "Städte dieses Jahr"
+      },
+      "last_point": {
+        "name": "Letzter Punkt"
+      },
+      "last_visit": {
+        "name": "Letzter Besuch"
+      },
+      "visits_today": {
+        "name": "Besuche heute"
+      },
+      "suggested_visits": {
+        "name": "Vorgeschlagene Besuche"
+      },
+      "days_traveling_year": {
+        "name": "Reisetage dieses Jahr"
+      },
+      "current_streak": {
+        "name": "Aktuelle Serie"
+      },
+      "longest_streak": {
+        "name": "Längste Serie"
+      },
+      "top_country_year": {
+        "name": "Häufigstes Land dieses Jahr"
+      },
+      "places": {
+        "name": "Orte"
+      },
+      "server_version": {
+        "name": "Server-Version"
+      },
+      "current_country": {
+        "name": "Aktuelles Land"
+      },
+      "current_place": {
+        "name": "Aktueller Ort"
+      },
+      "distance_today": {
+        "name": "Strecke heute"
+      },
+      "last_trip": {
+        "name": "Letzte Fahrt"
+      },
+      "tracking_quality": {
+        "name": "Tracking-Qualität",
+        "state": {
+          "good": "Gut",
+          "patchy": "Lückenhaft",
+          "off": "Aus"
+        }
+      },
+      "points_24h": {
+        "name": "Punkte (24 h)"
+      },
+      "largest_gap_24h": {
+        "name": "Größte Lücke (24 h)"
+      }
+    },
+    "binary_sensor": {
+      "tracking_active": {
+        "name": "Tracking aktiv"
+      },
+      "server": {
+        "name": "Server"
+      }
+    },
+    "calendar": {
+      "visits": {
+        "name": "Besuche"
+      }
+    },
+    "device_tracker": {
+      "location": {
+        "name": "Standort"
+      },
+      "family_member": {
+        "name": "{name}"
+      }
+    },
+    "image": {
+      "latest_photo": {
+        "name": "Neuestes Foto"
+      }
+    },
+    "event": {
+      "place": {
+        "name": "Ort",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "arrived": "Angekommen",
+              "left": "Verlassen"
+            }
+          }
+        }
+      },
+      "region": {
+        "name": "Land & Stadt",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "country_changed": "Land gewechselt",
+              "city_changed": "Stadt gewechselt"
+            }
+          }
+        }
+      }
+    }
+  },
+  "selector": {
+    "visit_status": {
+      "options": {
+        "suggested": "Vorgeschlagen",
+        "confirmed": "Bestätigt",
+        "declined": "Abgelehnt"
+      }
+    }
+  },
+  "exceptions": {
+    "no_entry": {
+      "message": "Kein geladenes Dawarich-Companion-Konto gefunden."
+    },
+    "multiple_entries": {
+      "message": "Mehrere Konten eingerichtet – bitte mit config_entry_id eines wählen."
+    },
+    "api_error": {
+      "message": "Dawarich-Anfrage fehlgeschlagen: {error}"
+    },
+    "invalid_range": {
+      "message": "Das Ende muss nach dem Start liegen, höchstens {days} Tage."
+    },
+    "no_recorder": {
+      "message": "Der Recorder läuft nicht, es gibt keinen Verlauf zum Importieren."
+    }
+  },
+  "services": {
+    "get_visits": {
+      "name": "Besuche abrufen",
+      "description": "Liefert die Besuche eines Zeitraums.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Nur nötig bei mehreren Dawarich-Konten."
+        },
+        "start": {
+          "name": "Beginn",
+          "description": "Beginn des Zeitraums."
+        },
+        "end": {
+          "name": "Ende",
+          "description": "Ende des Zeitraums."
+        }
+      }
+    },
+    "get_tracks": {
+      "name": "Strecken abrufen",
+      "description": "Liefert die Strecken (Routenlinien) eines Zeitraums.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Nur nötig bei mehreren Dawarich-Konten."
+        },
+        "start": {
+          "name": "Beginn",
+          "description": "Beginn des Zeitraums."
+        },
+        "end": {
+          "name": "Ende",
+          "description": "Ende des Zeitraums."
+        }
+      }
+    },
+    "set_visit_status": {
+      "name": "Besuchsstatus setzen",
+      "description": "Besuch bestätigen oder ablehnen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Nur nötig bei mehreren Dawarich-Konten."
+        },
+        "visit_id": {
+          "name": "Besuchs-ID",
+          "description": "ID des Besuchs (siehe Besuche abrufen)."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Neuer Status."
+        }
+      }
+    },
+    "rename_visit": {
+      "name": "Besuch umbenennen",
+      "description": "Einem Besuch einen neuen Namen geben.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Nur nötig bei mehreren Dawarich-Konten."
+        },
+        "visit_id": {
+          "name": "Besuchs-ID",
+          "description": "ID des Besuchs (siehe Besuche abrufen)."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Neuer Name."
+        }
+      }
+    },
+    "create_place": {
+      "name": "Ort anlegen",
+      "description": "Legt einen Ort in Dawarich an.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Nur nötig bei mehreren Dawarich-Konten."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name des Orts."
+        },
+        "latitude": {
+          "name": "Breitengrad",
+          "description": "Breitengrad."
+        },
+        "longitude": {
+          "name": "Längengrad",
+          "description": "Längengrad."
+        }
+      }
+    },
+    "refresh": {
+      "name": "Aktualisieren",
+      "description": "Alle Daten sofort neu von Dawarich laden.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Nur nötig bei mehreren Dawarich-Konten."
+        }
+      }
+    },
+    "create_note": {
+      "name": "Notiz anlegen",
+      "description": "Legt eine Notiz in Dawarich an einer Position an (Standard: neuester Punkt).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Nur nötig bei mehreren Dawarich-Konten."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Titel der Notiz."
+        },
+        "body": {
+          "name": "Text",
+          "description": "Text der Notiz."
+        },
+        "entity_id": {
+          "name": "Position aus Entität",
+          "description": "Position dieses Trackers oder dieser Person verwenden."
+        },
+        "latitude": {
+          "name": "Breitengrad",
+          "description": "Breitengrad."
+        },
+        "longitude": {
+          "name": "Längengrad",
+          "description": "Längengrad."
+        }
+      }
+    },
+    "import_history": {
+      "name": "Verlauf importieren",
+      "description": "Schickt Positionen aus dem Home-Assistant-Verlauf von Trackern oder Personen an Dawarich, z. B. um Lücken zu füllen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Nur nötig bei mehreren Dawarich-Konten."
+        },
+        "entity_id": {
+          "name": "Tracker",
+          "description": "Geräte-Tracker oder Personen mit Position."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Beginn des Zeitraums."
+        },
+        "end": {
+          "name": "Ende",
+          "description": "Ende des Zeitraums (max. 31 Tage)."
+        },
+        "min_distance": {
+          "name": "Mindestabstand",
+          "description": "Positionen näher als dieser Abstand zur vorherigen überspringen (alle 15 Minuten wird trotzdem ein Punkt gesendet)."
+        }
+      }
+    },
+    "sync_zones": {
+      "name": "Zonen abgleichen",
+      "description": "Legt für jede Home-Assistant-Zone einen Bereich in Dawarich an, falls es dort noch keinen mit dem Namen gibt.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Nur nötig bei mehreren Dawarich-Konten."
+        },
+        "entity_id": {
+          "name": "Zonen",
+          "description": "Optional. Nur diese Zonen; sonst alle."
+        }
+      }
+    }
+  },
+  "issues": {
+    "tracking_stale": {
+      "title": "Dawarich-Tracking ausgefallen",
+      "description": "Für **{account}** ist seit mehr als {hours} Stunden kein neuer Standortpunkt in Dawarich angekommen (letzter Punkt: {last}).\n\nPrüfe die Tracking-App auf dem Handy: Tracking eingeschaltet, Standort-Berechtigung „Immer zulassen“, Akku-Optimierung aus und Server-Adresse korrekt. Dieser Hinweis verschwindet von selbst, sobald wieder Punkte ankommen."
+    },
+    "server_too_old": {
+      "title": "Dawarich-Server zu alt",
+      "description": "Der Dawarich-Server meldet Version {version}. Companion for Dawarich braucht mindestens {minimum}. Einige Werte fehlen, bis der Server aktualisiert ist."
+    }
+  }
+}

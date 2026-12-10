@@ -1,0 +1,70 @@
+blueprint:
+  name: Dawarich – tracking stopped
+  description: >-
+    Sends a notification when the Companion for Dawarich "Tracking active" sensor
+    turns off (no new location point for the configured number of hours),
+    and optionally when tracking works again.
+  domain: automation
+  source_url: https://github.com/Thomas-1904/ha-dawarich-companion/blob/main/blueprints/automation/dawarich_companion/tracking_stopped.yaml
+  input:
+    tracking_sensor:
+      name: Tracking active sensor
+      selector:
+        entity:
+          filter:
+            - integration: dawarich_companion
+              domain: binary_sensor
+    notify_device:
+      name: Phone to notify
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    notify_recovered:
+      name: Also notify when tracking works again
+      default: true
+      selector:
+        boolean:
+
+mode: single
+
+variables:
+  notify_recovered: !input notify_recovered
+
+triggers:
+  - trigger: state
+    entity_id: !input tracking_sensor
+    from: "on"
+    to: "off"
+    id: stopped
+  - trigger: state
+    entity_id: !input tracking_sensor
+    from: "off"
+    to: "on"
+    id: recovered
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: stopped
+        sequence:
+          - device_id: !input notify_device
+            domain: mobile_app
+            type: notify
+            title: Dawarich
+            message: >-
+              No new location point since
+              {{ as_timestamp(state_attr(trigger.entity_id, 'last_point')) | timestamp_custom('%d.%m. %H:%M') if state_attr(trigger.entity_id, 'last_point') else 'unknown' }}.
+              Please check the tracking app.
+      - conditions:
+          - condition: trigger
+            id: recovered
+          - condition: template
+            value_template: "{{ notify_recovered }}"
+        sequence:
+          - device_id: !input notify_device
+            domain: mobile_app
+            type: notify
+            title: Dawarich
+            message: Tracking works again.

@@ -1,0 +1,154 @@
+{
+  "entity": {
+    "sensor": {
+      "total_distance": {
+        "default": "mdi:map-marker-distance"
+      },
+      "total_points": {
+        "default": "mdi:map-marker-multiple"
+      },
+      "geocoded_points": {
+        "default": "mdi:map-search"
+      },
+      "countries_total": {
+        "default": "mdi:earth"
+      },
+      "cities_total": {
+        "default": "mdi:city-variant-outline"
+      },
+      "distance_year": {
+        "default": "mdi:calendar-range"
+      },
+      "distance_month": {
+        "default": "mdi:calendar-month"
+      },
+      "countries_year": {
+        "default": "mdi:earth"
+      },
+      "cities_year": {
+        "default": "mdi:city-variant-outline"
+      },
+      "last_point": {
+        "default": "mdi:map-marker-radius"
+      },
+      "last_visit": {
+        "default": "mdi:map-marker-check"
+      },
+      "visits_today": {
+        "default": "mdi:map-marker-path"
+      },
+      "suggested_visits": {
+        "default": "mdi:map-marker-question"
+      },
+      "days_traveling_year": {
+        "default": "mdi:airplane"
+      },
+      "current_streak": {
+        "default": "mdi:fire"
+      },
+      "longest_streak": {
+        "default": "mdi:trophy-outline"
+      },
+      "top_country_year": {
+        "default": "mdi:flag-variant"
+      },
+      "places": {
+        "default": "mdi:map-marker-star"
+      },
+      "server_version": {
+        "default": "mdi:information-outline"
+      },
+      "current_country": {
+        "default": "mdi:flag-outline"
+      },
+      "current_place": {
+        "default": "mdi:map-marker-radius"
+      },
+      "distance_today": {
+        "default": "mdi:map-marker-path"
+      },
+      "last_trip": {
+        "default": "mdi:car-arrow-right"
+      },
+      "tracking_quality": {
+        "default": "mdi:signal-cellular-3",
+        "state": {
+          "patchy": "mdi:signal-cellular-1",
+          "off": "mdi:signal-off"
+        }
+      },
+      "points_24h": {
+        "default": "mdi:dots-hexagon"
+      },
+      "largest_gap_24h": {
+        "default": "mdi:timer-sand"
+      }
+    },
+    "binary_sensor": {
+      "tracking_active": {
+        "default": "mdi:crosshairs-question",
+        "state": {
+          "on": "mdi:crosshairs-gps"
+        }
+      },
+      "server": {
+        "default": "mdi:server-network"
+      }
+    },
+    "calendar": {
+      "visits": {
+        "default": "mdi:calendar-account"
+      }
+    },
+    "image": {
+      "latest_photo": {
+        "default": "mdi:image-marker-outline"
+      }
+    },
+    "device_tracker": {
+      "family_member": {
+        "default": "mdi:account-heart-outline"
+      },
+      "location": {
+        "default": "mdi:crosshairs-gps"
+      }
+    },
+    "event": {
+      "place": {
+        "default": "mdi:map-marker-check"
+      },
+      "region": {
+        "default": "mdi:earth-arrow-right"
+      }
+    }
+  },
+  "services": {
+    "get_visits": {
+      "service": "mdi:map-marker-path"
+    },
+    "get_tracks": {
+      "service": "mdi:routes"
+    },
+    "set_visit_status": {
+      "service": "mdi:map-marker-check"
+    },
+    "rename_visit": {
+      "service": "mdi:rename"
+    },
+    "create_place": {
+      "service": "mdi:map-marker-plus"
+    },
+    "refresh": {
+      "service": "mdi:refresh"
+    },
+    "create_note": {
+      "service": "mdi:note-plus-outline"
+    },
+    "import_history": {
+      "service": "mdi:history"
+    },
+    "sync_zones": {
+      "service": "mdi:map-marker-multiple-outline"
+    }
+  }
+}

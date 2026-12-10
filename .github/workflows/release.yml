@@ -1,0 +1,28 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check version matches tag
+        run: |
+          VERSION=$(python3 -c "import json;print(json.load(open('custom_components/dawarich_companion/manifest.json'))['version'])")
+          TAG="${{ github.event.release.tag_name }}"
+          if [ "$VERSION" != "${TAG#v}" ]; then echo "manifest version $VERSION != tag $TAG"; exit 1; fi
+      - name: Build zip
+        run: |
+          cp hacs.json custom_components/dawarich_companion/hacs.json
+          cd custom_components/dawarich_companion
+          zip -r ../../dawarich_companion.zip . -x "__pycache__/*"
+      - name: Upload asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dawarich_companion.zip --clobber

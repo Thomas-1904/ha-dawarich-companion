@@ -1,0 +1,81 @@
+"""Companion for Dawarich – rich Dawarich integration for Home Assistant."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.const import CONF_API_KEY, CONF_URL, Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
+
+from .api import DawarichClient
+from .const import (
+    CARD_FILE,
+    CARD_URL,
+    CONF_FORWARD_ENTITIES,
+    CONF_FORWARD_MIN_DISTANCE,
+    CONF_VERIFY_SSL,
+    DEFAULT_FORWARD_MIN_DISTANCE,
+    DOMAIN,
+    VERSION,
+)
+from .coordinator import DawarichConfigEntry, DawarichCoordinator
+from .forward import PointForwarder
+from .services import async_setup_services
+
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.CALENDAR,
+    Platform.DEVICE_TRACKER,
+    Platform.EVENT,
+    Platform.IMAGE,
+    Platform.SENSOR,
+]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register actions and the bundled timeline card."""
+    async_setup_services(hass)
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(CARD_URL, str(Path(__file__).parent / CARD_FILE), cache_headers=False)]
+    )
+    add_extra_js_url(hass, f"{CARD_URL}?v={VERSION}")
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: DawarichConfigEntry) -> bool:
+    """Set up one Dawarich account."""
+    verify_ssl = entry.data.get(CONF_VERIFY_SSL, True)
+    session = async_get_clientsession(hass, verify_ssl=verify_ssl)
+    client = DawarichClient(session, entry.data[CONF_URL], entry.data[CONF_API_KEY], verify_ssl)
+    coordinator = DawarichCoordinator(hass, entry, client)
+    await coordinator.async_config_entry_first_refresh()
+    entry.runtime_data = coordinator
+
+    forward = entry.options.get(CONF_FORWARD_ENTITIES) or []
+    if forward:
+        forwarder = PointForwarder(
+            hass, client, list(forward), float(entry.options.get(CONF_FORWARD_MIN_DISTANCE, DEFAULT_FORWARD_MIN_DISTANCE))
+        )
+        coordinator.forwarder = forwarder
+        entry.async_on_unload(forwarder.async_start())
+
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(entry.add_update_listener(_async_reload))
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: DawarichConfigEntry) -> bool:
+    """Unload a config entry."""
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def _async_reload(hass: HomeAssistant, entry: DawarichConfigEntry) -> None:
+    """Reload after options changed."""
+    await hass.config_entries.async_reload(entry.entry_id)

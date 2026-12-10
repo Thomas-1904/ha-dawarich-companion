@@ -1,0 +1,21 @@
+{
+  "domain": "dawarich_companion",
+  "name": "Companion for Dawarich",
+  "after_dependencies": [
+    "recorder"
+  ],
+  "codeowners": [
+    "@Thomas-1904"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
+  "documentation": "https://github.com/Thomas-1904/ha-dawarich-companion",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Thomas-1904/ha-dawarich-companion/issues",
+  "requirements": [],
+  "version": "2026.12.0"
+}

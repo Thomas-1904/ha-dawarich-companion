@@ -1,0 +1,416 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Companion for Dawarich",
+        "description": "Connect your Dawarich server. You find the API key in Dawarich under Account.",
+        "data": {
+          "url": "Server URL",
+          "api_key": "API key",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "url": "For example http://192.168.1.10:3000"
+        }
+      },
+      "reauth_confirm": {
+        "title": "New API key",
+        "description": "Dawarich rejected the API key. Enter a valid one.",
+        "data": {
+          "api_key": "API key"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Dawarich",
+        "description": "Change the server address, API key or certificate check.",
+        "data": {
+          "url": "Server URL",
+          "api_key": "API key",
+          "verify_ssl": "Verify SSL certificate"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot reach the server.",
+      "invalid_auth": "Invalid API key.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This account is already set up.",
+      "reauth_successful": "API key updated.",
+      "reconfigure_successful": "Settings updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "scan_interval": "Update interval",
+          "stale_hours": "Tracking alarm after",
+          "visit_days": "Days of visits to keep",
+          "repair_on_stale": "Show repair when tracking stops",
+          "forward_entities": "Send these trackers to Dawarich",
+          "forward_min_distance": "Minimum distance between sent points",
+          "place_radius": "Place radius"
+        },
+        "data_description": {
+          "stale_hours": "Tracking active turns off when no new point arrived for this long.",
+          "visit_days": "How many days the visit sensors look back.",
+          "forward_entities": "Optional. Positions of these device trackers or persons are sent to Dawarich (Overland format). Do not use together with another app or integration that already sends the same device.",
+          "forward_min_distance": "A point is sent when the tracker moved at least this far, or every 15 minutes.",
+          "place_radius": "Distance to a known Dawarich place that still counts as being there (Current place)."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "total_distance": {
+        "name": "Total distance"
+      },
+      "total_points": {
+        "name": "Points tracked"
+      },
+      "geocoded_points": {
+        "name": "Geocoded points"
+      },
+      "countries_total": {
+        "name": "Countries visited"
+      },
+      "cities_total": {
+        "name": "Cities visited"
+      },
+      "distance_year": {
+        "name": "Distance this year"
+      },
+      "distance_month": {
+        "name": "Distance this month"
+      },
+      "countries_year": {
+        "name": "Countries this year"
+      },
+      "cities_year": {
+        "name": "Cities this year"
+      },
+      "last_point": {
+        "name": "Last point"
+      },
+      "last_visit": {
+        "name": "Last visit"
+      },
+      "visits_today": {
+        "name": "Visits today"
+      },
+      "suggested_visits": {
+        "name": "Suggested visits"
+      },
+      "days_traveling_year": {
+        "name": "Travel days this year"
+      },
+      "current_streak": {
+        "name": "Current streak"
+      },
+      "longest_streak": {
+        "name": "Longest streak"
+      },
+      "top_country_year": {
+        "name": "Top country this year"
+      },
+      "places": {
+        "name": "Places"
+      },
+      "server_version": {
+        "name": "Server version"
+      },
+      "current_country": {
+        "name": "Current country"
+      },
+      "current_place": {
+        "name": "Current place"
+      },
+      "distance_today": {
+        "name": "Distance today"
+      },
+      "last_trip": {
+        "name": "Last trip"
+      },
+      "tracking_quality": {
+        "name": "Tracking quality",
+        "state": {
+          "good": "Good",
+          "patchy": "Patchy",
+          "off": "Off"
+        }
+      },
+      "points_24h": {
+        "name": "Points (24 h)"
+      },
+      "largest_gap_24h": {
+        "name": "Largest gap (24 h)"
+      }
+    },
+    "binary_sensor": {
+      "tracking_active": {
+        "name": "Tracking active"
+      },
+      "server": {
+        "name": "Server"
+      }
+    },
+    "calendar": {
+      "visits": {
+        "name": "Visits"
+      }
+    },
+    "device_tracker": {
+      "location": {
+        "name": "Location"
+      },
+      "family_member": {
+        "name": "{name}"
+      }
+    },
+    "image": {
+      "latest_photo": {
+        "name": "Latest photo"
+      }
+    },
+    "event": {
+      "place": {
+        "name": "Place",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "arrived": "Arrived",
+              "left": "Left"
+            }
+          }
+        }
+      },
+      "region": {
+        "name": "Country & city",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "country_changed": "Country changed",
+              "city_changed": "City changed"
+            }
+          }
+        }
+      }
+    }
+  },
+  "selector": {
+    "visit_status": {
+      "options": {
+        "suggested": "Suggested",
+        "confirmed": "Confirmed",
+        "declined": "Declined"
+      }
+    }
+  },
+  "exceptions": {
+    "no_entry": {
+      "message": "No loaded Dawarich Companion account found."
+    },
+    "multiple_entries": {
+      "message": "More than one account is set up – choose one with config_entry_id."
+    },
+    "api_error": {
+      "message": "Dawarich request failed: {error}"
+    },
+    "invalid_range": {
+      "message": "The end must be after the start and the range at most {days} days."
+    },
+    "no_recorder": {
+      "message": "The recorder is not running, so there is no history to import."
+    }
+  },
+  "services": {
+    "get_visits": {
+      "name": "Get visits",
+      "description": "Returns the visits of a period.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed with more than one Dawarich account."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Start of the period."
+        },
+        "end": {
+          "name": "End",
+          "description": "End of the period."
+        }
+      }
+    },
+    "get_tracks": {
+      "name": "Get tracks",
+      "description": "Returns tracks (route lines) of a period.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed with more than one Dawarich account."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Start of the period."
+        },
+        "end": {
+          "name": "End",
+          "description": "End of the period."
+        }
+      }
+    },
+    "set_visit_status": {
+      "name": "Set visit status",
+      "description": "Confirm or decline a visit.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed with more than one Dawarich account."
+        },
+        "visit_id": {
+          "name": "Visit ID",
+          "description": "ID of the visit (see get_visits)."
+        },
+        "status": {
+          "name": "Status",
+          "description": "New status."
+        }
+      }
+    },
+    "rename_visit": {
+      "name": "Rename visit",
+      "description": "Give a visit a new name.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed with more than one Dawarich account."
+        },
+        "visit_id": {
+          "name": "Visit ID",
+          "description": "ID of the visit (see get_visits)."
+        },
+        "name": {
+          "name": "Name",
+          "description": "New name."
+        }
+      }
+    },
+    "create_place": {
+      "name": "Create place",
+      "description": "Creates a place in Dawarich.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed with more than one Dawarich account."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name of the place."
+        },
+        "latitude": {
+          "name": "Latitude",
+          "description": "Latitude."
+        },
+        "longitude": {
+          "name": "Longitude",
+          "description": "Longitude."
+        }
+      }
+    },
+    "refresh": {
+      "name": "Refresh",
+      "description": "Reload all data from Dawarich now.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed with more than one Dawarich account."
+        }
+      }
+    },
+    "create_note": {
+      "name": "Create note",
+      "description": "Creates a note in Dawarich at a position (default: newest point).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed with more than one Dawarich account."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Title of the note."
+        },
+        "body": {
+          "name": "Text",
+          "description": "Text of the note."
+        },
+        "entity_id": {
+          "name": "Position from entity",
+          "description": "Use the position of this tracker or person."
+        },
+        "latitude": {
+          "name": "Latitude",
+          "description": "Latitude."
+        },
+        "longitude": {
+          "name": "Longitude",
+          "description": "Longitude."
+        }
+      }
+    },
+    "import_history": {
+      "name": "Import history",
+      "description": "Sends positions from the Home Assistant history of trackers or persons to Dawarich, e.g. to fill gaps.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed with several Dawarich accounts."
+        },
+        "entity_id": {
+          "name": "Trackers",
+          "description": "Device trackers or persons with a position."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Begin of the period."
+        },
+        "end": {
+          "name": "End",
+          "description": "End of the period (max. 31 days)."
+        },
+        "min_distance": {
+          "name": "Minimum distance",
+          "description": "Skip positions closer than this to the previous one (a point is still sent every 15 minutes)."
+        }
+      }
+    },
+    "sync_zones": {
+      "name": "Sync zones",
+      "description": "Creates a Dawarich area for every Home Assistant zone that does not exist there yet (by name).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed with several Dawarich accounts."
+        },
+        "entity_id": {
+          "name": "Zones",
+          "description": "Optional. Only these zones; default all."
+        }
+      }
+    }
+  },
+  "issues": {
+    "tracking_stale": {
+      "title": "Dawarich tracking stopped",
+      "description": "No new location point arrived in Dawarich for **{account}** for more than {hours} hours (last point: {last}).\n\nCheck the tracking app on the phone: tracking switched on, location permission \"Allow all the time\", battery optimisation off and the server address correct. This notice disappears by itself as soon as new points arrive."
+    },
+    "server_too_old": {
+      "title": "Dawarich server too old",
+      "description": "The Dawarich server reports version {version}. Companion for Dawarich needs at least {minimum}. Some values stay empty until the server is updated."
+    }
+  }
+}

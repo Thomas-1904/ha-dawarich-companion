@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1180 256" width="1180" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2dd4bf"/><stop offset="0.5" stop-color="#0f766e"/><stop offset="1" stop-color="#173a5e"/>
+    </linearGradient>
+  </defs>
+  <g transform="scale(0.5)">
+    <rect x="8" y="8" width="496" height="496" rx="116" fill="url(#bg)"/>
+    <path d="M92 432 C 150 444, 176 392, 226 386 C 270 381, 300 372, 322 352" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="24" stroke-linecap="round" stroke-dasharray="0 46"/>
+    <path d="M332 80 c -62 0 -112 49 -112 110 c 0 82 112 176 112 176 s 112 -94 112 -176 c 0 -61 -50 -110 -112 -110 z" fill="#ffffff"/>
+    <circle cx="332" cy="190" r="42" fill="#0f766e"/>
+    <circle cx="206" cy="398" r="40" fill="#fb7185" stroke="#ffffff" stroke-width="12"/>
+  </g>
+  <text x="300" y="138" font-family="DM Sans" font-weight="700" font-size="104" letter-spacing="-3" fill="#ffffff">Companion</text>
+  <text x="304" y="206" font-family="DM Sans" font-weight="500" font-size="54" fill="#5eead4">for Dawarich</text>
+</svg>

@@ -1,0 +1,7 @@
+{
+  "name": "Companion for Dawarich",
+  "homeassistant": "2026.3.0",
+  "zip_release": true,
+  "filename": "dawarich_companion.zip",
+  "render_readme": true
+}

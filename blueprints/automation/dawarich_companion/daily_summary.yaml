@@ -1,0 +1,57 @@
+blueprint:
+  name: Dawarich – daily summary
+  description: >-
+    Sends the visits of the day (from the "Visits today" sensor of Companion for Dawarich)
+    as a notification at a fixed time.
+  domain: automation
+  source_url: https://github.com/Thomas-1904/ha-dawarich-companion/blob/main/blueprints/automation/dawarich_companion/daily_summary.yaml
+  input:
+    visits_sensor:
+      name: Visits today sensor
+      selector:
+        entity:
+          filter:
+            - integration: dawarich_companion
+              domain: sensor
+    notify_device:
+      name: Phone to notify
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    at_time:
+      name: Time
+      default: "21:30:00"
+      selector:
+        time:
+    skip_empty:
+      name: Skip days without visits
+      default: true
+      selector:
+        boolean:
+
+mode: single
+
+variables:
+  visits_sensor: !input visits_sensor
+  skip_empty: !input skip_empty
+
+triggers:
+  - trigger: time
+    at: !input at_time
+
+conditions:
+  - condition: template
+    value_template: "{{ not skip_empty or (states(visits_sensor) | int(0)) > 0 }}"
+
+actions:
+  - device_id: !input notify_device
+    domain: mobile_app
+    type: notify
+    title: "Your day: {{ states(visits_sensor) }} places"
+    message: >-
+      {% set ns = namespace(lines=[]) %}
+      {% for v in state_attr(visits_sensor, 'visits') or [] %}
+        {% set ns.lines = ns.lines + [ (as_timestamp(v.start) | timestamp_custom('%H:%M')) ~ ' ' ~ (v.short_name or v.name or '?') ] %}
+      {% endfor %}
+      {{ ns.lines | join('\n') if ns.lines else 'No visits recorded.' }}
