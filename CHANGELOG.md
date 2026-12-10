@@ -4,6 +4,8 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+## 2026.12.1 – 2026-12-10
+
 ### Fixed
 - Current country and city now also come from Dawarich's reverse geocoding (`country_name`, `geodata`) – was empty on Dawarich 1.22.
 - Track distance and duration are always read as metres and seconds (short trips were shown wrong).
