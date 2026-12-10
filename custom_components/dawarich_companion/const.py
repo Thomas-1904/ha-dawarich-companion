@@ -21,7 +21,7 @@ DEFAULT_FORWARD_MIN_DISTANCE: Final = 30  # meters
 CONF_PLACE_RADIUS: Final = "place_radius"
 DEFAULT_PLACE_RADIUS: Final = 100  # meters
 
-VERSION: Final = "2026.12.0"
+VERSION: Final = "2026.12.1"
 CARD_URL: Final = "/dawarich_companion/dawarich-timeline-card.js"
 CARD_FILE: Final = "frontend/dawarich-timeline-card.js"
 

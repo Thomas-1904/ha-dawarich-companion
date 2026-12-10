@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.1
+- Current country and city now also come from Dawarich's reverse geocoding (`country_name`, `geodata`) – was empty on Dawarich 1.22.
+- Track distance and duration are always read as metres and seconds (short trips were shown wrong).
+- Visit names prefer Dawarich's display name; generic places (*Unknown*, *Searched Address*) are ignored for *Current place*.
+- Battery of trackers moved to the `battery` attribute (the `battery_level` property is deprecated in Home Assistant).
+- `get_tracks` returns `distance_km`. *Travel days* renamed to *Days with movement* (it counts days with any movement).
+
 ## 2026.12.0
 First release.
 - Current place (open visit or nearest known place within a radius), distance today, last trip.

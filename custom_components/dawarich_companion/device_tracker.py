@@ -58,9 +58,9 @@ class DawarichTracker(DawarichEntity, TrackerEntity):
         return (p and p["accuracy"]) or 0
 
     @property
-    def battery_level(self) -> int | None:
+    def extra_state_attributes(self) -> dict[str, Any] | None:
         p = self.coordinator.data.last_point
-        return p["battery"] if p else None
+        return {"battery": p["battery"]} if p and p["battery"] is not None else None
 
 
 class FamilyTracker(DawarichEntity, TrackerEntity):
@@ -101,11 +101,13 @@ class FamilyTracker(DawarichEntity, TrackerEntity):
         return (m and m["accuracy"]) or 0
 
     @property
-    def battery_level(self) -> int | None:
-        m = self._member()
-        return m["battery"] if m else None
-
-    @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         m = self._member()
-        return {"last_seen": m["timestamp"].isoformat()} if m and m["timestamp"] else None
+        if not m:
+            return None
+        attrs: dict[str, Any] = {}
+        if m["timestamp"]:
+            attrs["last_seen"] = m["timestamp"].isoformat()
+        if m["battery"] is not None:
+            attrs["battery"] = m["battery"]
+        return attrs or None

@@ -134,11 +134,11 @@ def test_tracks_and_km():
     raw = {"type": "FeatureCollection", "features": [
         {"type": "Feature", "properties": {"id": 2, "start_at": "2026-12-10T08:00:00Z", "end_at": "2026-12-10T08:30:00Z",
                                            "distance": 12500, "duration": 1800, "dominant_mode": "driving"}},
-        {"type": "Feature", "properties": {"id": 1, "start_at": "2026-12-10T07:00:00Z", "distance": 4.2}},
+        {"type": "Feature", "properties": {"id": 1, "start_at": "2026-12-10T07:00:00Z", "distance": 250, "duration": 600}},
     ]}
     tracks = parsing.normalize_tracks(raw)
     assert [t["id"] for t in tracks] == [1, 2]
-    assert tracks[1]["km"] == 12.5 and tracks[1]["duration_min"] == 30 and tracks[0]["km"] == 4.2
+    assert tracks[1]["km"] == 12.5 and tracks[1]["duration_min"] == 30 and tracks[0]["km"] == 0.25 and tracks[0]["duration_min"] == 10
 
 
 def test_current_place():
@@ -160,3 +160,21 @@ def test_thin_positions():
     assert parsing.thin_positions(rows, 30) == [0, 10]
     rows.append((_t(10, 31), 51.01, 6.9))
     assert parsing.thin_positions(rows, 30)[-1] == 11
+
+
+def test_point_country_from_geodata():
+    p = parsing.normalize_point({"timestamp": 1796889422, "city": None, "country": None, "country_name": "Ägypten",
+                                 "geodata": {"properties": {"country": "Ägypten", "countrycode": "EG", "district": "Makadi Bay"}}})
+    assert p["country"] == "Ägypten" and p["city"] == "Makadi Bay" and p["country_code"] == "EG"
+
+
+def test_generic_places_ignored():
+    point = {"timestamp": _t(12), "latitude": 51.0, "longitude": 6.9}
+    places = parsing.normalize_places([{"id": 1, "name": "Unknown", "latitude": 51.0, "longitude": 6.9}])
+    assert parsing.current_place([], point, places, 100) is None
+
+
+def test_visit_display_name():
+    v = parsing.normalize_visit({"id": 1, "name": "Searched Address", "display_name": "Strand", "status": "confirmed",
+                                 "started_at": "2026-12-10T09:00:00Z"})
+    assert v["name"] == "Strand"

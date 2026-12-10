@@ -99,7 +99,7 @@ class DawarichTimelineCard extends HTMLElement {
 
   _km(d) {
     if (d == null) return null;
-    return d > 300 ? d / 1000 : d; // API may report meters or kilometers
+    return d / 1000; // Dawarich reports tracks in metres
   }
 
   _render() {

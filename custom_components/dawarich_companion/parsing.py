@@ -99,7 +99,7 @@ def normalize_visit(raw: dict[str, Any]) -> dict[str, Any] | None:
         return None
     end = parse_time(raw.get("ended_at"))
     place = raw.get("place") or {}
-    name = raw.get("name") or place.get("name")
+    name = raw.get("display_name") or raw.get("custom_name") or raw.get("name") or place.get("name")
     duration = as_float(raw.get("duration"))
     if duration is None and end is not None:
         duration = (end - start).total_seconds() / 60
@@ -143,6 +143,8 @@ def normalize_point(raw: dict[str, Any] | None) -> dict[str, Any] | None:
     ts = parse_time(raw.get("timestamp"))
     if ts is None:
         return None
+    geodata = raw.get("geodata") if isinstance(raw.get("geodata"), dict) else {}
+    geo = geodata.get("properties") if isinstance(geodata.get("properties"), dict) else {}
     return {
         "timestamp": ts,
         "latitude": as_float(raw.get("latitude")),
@@ -152,8 +154,9 @@ def normalize_point(raw: dict[str, Any] | None) -> dict[str, Any] | None:
         "velocity": as_float(raw.get("velocity")),
         "battery": as_int(raw.get("battery")),
         "battery_status": raw.get("battery_status"),
-        "city": raw.get("city"),
-        "country": raw.get("country"),
+        "city": _first(raw, "city") or _first(geo, "city", "town", "village", "district"),
+        "country": _first(raw, "country", "country_name") or _first(geo, "country"),
+        "country_code": _first(geo, "countrycode"),
         "tracker_id": raw.get("tracker_id"),
     }
 
@@ -260,11 +263,9 @@ def distance_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 def track_km(value: Any) -> float | None:
-    """Track distance in km. Dawarich stores metres; small values are taken as km already."""
+    """Track distance in km (Dawarich reports tracks in metres)."""
     v = as_float(value)
-    if v is None:
-        return None
-    return round(v / 1000, 2) if v > 300 else round(v, 2)
+    return None if v is None else round(v / 1000, 2)
 
 
 def normalize_tracks(raw: Any) -> list[dict[str, Any]]:
@@ -282,8 +283,8 @@ def normalize_tracks(raw: Any) -> list[dict[str, Any]]:
         end = parse_time(p.get("end_at"))
         if start is None:
             continue
-        duration = as_float(p.get("duration"))
-        if duration is not None and duration > 1440:  # seconds
+        duration = as_float(p.get("duration"))  # seconds
+        if duration is not None:
             duration = duration / 60
         if duration is None and end is not None:
             duration = (end - start).total_seconds() / 60
@@ -341,6 +342,9 @@ def normalize_places(raw: Any) -> list[dict[str, Any]]:
     return out
 
 
+GENERIC_PLACE_NAMES = {"unknown", "searched address", "unbekannt"}
+
+
 def current_place(
     visits: list[dict[str, Any]],
     point: dict[str, Any] | None,
@@ -360,7 +364,7 @@ def current_place(
         return None
     best = None
     for p in places:
-        if not p["name"]:
+        if not p["name"] or p["name"].strip().lower() in GENERIC_PLACE_NAMES:
             continue
         d = distance_m(point["latitude"], point["longitude"], p["latitude"], p["longitude"])
         if d <= radius and (best is None or d < best[0]):

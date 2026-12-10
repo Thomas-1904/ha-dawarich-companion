@@ -35,7 +35,7 @@ from .const import (
     VISIT_STATUSES,
 )
 from .coordinator import DawarichCoordinator
-from .parsing import as_float, as_int, normalize_visits, overland_feature, thin_positions, visit_to_json
+from .parsing import as_float, as_int, track_km, normalize_visits, overland_feature, thin_positions, visit_to_json
 
 
 _ENTRY = vol.Optional(ATTR_CONFIG_ENTRY_ID)
@@ -109,6 +109,7 @@ def _slim_track(feature: dict[str, Any]) -> dict[str, Any]:
         "start": props.get("start_at"),
         "end": props.get("end_at"),
         "distance": as_float(props.get("distance")),
+        "distance_km": track_km(props.get("distance")),
         "avg_speed": as_float(props.get("avg_speed")),
         "duration": props.get("duration"),
         "mode": props.get("dominant_mode"),

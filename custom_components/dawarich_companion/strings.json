@@ -106,7 +106,7 @@
         "name": "Suggested visits"
       },
       "days_traveling_year": {
-        "name": "Travel days this year"
+        "name": "Days with movement this year"
       },
       "current_streak": {
         "name": "Current streak"
