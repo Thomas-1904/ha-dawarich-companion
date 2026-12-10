@@ -4,6 +4,8 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+## 2026.12.2 – 2026-12-10
+
 ### Changed
 - *Tracking quality* ignores gaps while you stayed at a detected visit (a phone that does not move sends few points on purpose) and no longer rates days with few points as patchy.
 - Country changes are compared by ISO code – mixed languages in Dawarich ("Germany" / "Deutschland") no longer cause false *country_changed* events. The event carries `country_code`.
