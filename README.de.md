@@ -22,8 +22,10 @@ Die Integration spricht mit Dawarich **ausschließlich über die öffentliche RE
 
 > Dawarich® ist eine eingetragene EU-Marke der ZeitFlow UG (haftungsbeschränkt). Dieses unabhängige Projekt enthält weder Code noch Logos von Dawarich.
 
-<p align="center"><a href="assets/screenshots/readme-year-card-de.png"><img src="assets/screenshots/readme-year-card-top-de.png" alt="Jahresrückblick-Karte" width="170"></a>&nbsp;&nbsp;<a href="assets/screenshots/readme-timeline-card-de.png"><img src="assets/screenshots/readme-timeline-card-de.png" alt="Timeline-Karte" width="170"></a></p>
-<p align="center"><sub>Screenshots mit Beispieldaten · zum Vergrößern antippen</sub></p>
+<p align="center">
+  <a href="assets/screenshots/readme-showcase-de.png"><img src="assets/screenshots/readme-showcase-de.png" alt="Timeline- und Jahresrückblick-Karte" width="100%"></a>
+</p>
+<p align="center"><sub>Timeline · Jahresrückblick hell · dunkel — Beispieldaten</sub></p>
 
 **Inhalt:** [Highlights](#highlights) · [Voraussetzungen](#voraussetzungen) · [Installation](#installation) · [Entitäten](#entitäten) · [Optionen](#optionen) · [Wie die Daten aktualisiert werden](#wie-die-daten-aktualisiert-werden) · [Timeline-Karte](#timeline-karte) · [Aktionen](#aktionen) · [Ereignisse](#ereignisse) · [Blueprints](#blueprints) · [Sprachassistent (Assist)](#sprachassistent-assist) · [Fehlersuche](#fehlersuche) · [Diagnose](#diagnose) · [Entfernen](#entfernen) · [Bekannte Grenzen](#bekannte-grenzen) · [Versionen](#versionen) · [Pflege](#pflege) · [Lizenz](#lizenz)
 
@@ -107,7 +109,7 @@ Vorgeschlagene Besuche antippen, um sie zu bestätigen oder abzulehnen.
 
 ## Jahresrückblick-Karte
 
-<p align="center"><a href="assets/screenshots/readme-year-card-de.png"><img src="assets/screenshots/readme-year-card-de.png" alt="" width="150"></a>&nbsp;&nbsp;<a href="assets/screenshots/readme-year-card-dark.png"><img src="assets/screenshots/readme-year-card-dark.png" alt="" width="150"></a></p>
+<p align="center"><sub>Komplette Karte: <a href="assets/screenshots/readme-year-card-de.png">hell</a> · <a href="assets/screenshots/readme-year-card-dark-de.png">dunkel</a></sub></p>
 
 ```yaml
 type: custom:dawarich-year-card
