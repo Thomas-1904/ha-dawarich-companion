@@ -4,6 +4,8 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+## 2026.12.5 – 2026-12-10
+
 ### Fixed
 - `get_year` for a year without a Dawarich digest switched the digest off for the current year until restart (empty travel modes, first visits and top places).
 
