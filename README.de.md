@@ -22,6 +22,12 @@ Die Integration spricht mit Dawarich **ausschließlich über die öffentliche RE
 
 > Dawarich® ist eine eingetragene EU-Marke der ZeitFlow UG (haftungsbeschränkt). Dieses unabhängige Projekt enthält weder Code noch Logos von Dawarich.
 
+<p align="center">
+  <a href="assets/screenshots/readme-year-card-de.png"><img src="assets/screenshots/readme-year-card-top-de.png" alt="Jahresrückblick-Karte" width="380"></a>
+  <a href="assets/screenshots/readme-timeline-card-de.png"><img src="assets/screenshots/readme-timeline-card-de.png" alt="Timeline-Karte" width="380"></a>
+</p>
+<p align="center"><sub>Screenshots mit Beispieldaten · zum Vergrößern antippen</sub></p>
+
 **Inhalt:** [Highlights](#highlights) · [Voraussetzungen](#voraussetzungen) · [Installation](#installation) · [Entitäten](#entitäten) · [Optionen](#optionen) · [Wie die Daten aktualisiert werden](#wie-die-daten-aktualisiert-werden) · [Timeline-Karte](#timeline-karte) · [Aktionen](#aktionen) · [Ereignisse](#ereignisse) · [Blueprints](#blueprints) · [Sprachassistent (Assist)](#sprachassistent-assist) · [Fehlersuche](#fehlersuche) · [Diagnose](#diagnose) · [Entfernen](#entfernen) · [Bekannte Grenzen](#bekannte-grenzen) · [Versionen](#versionen) · [Pflege](#pflege) · [Lizenz](#lizenz)
 
 ## Highlights
@@ -103,6 +109,11 @@ config_entry_id: …       # nur bei mehreren Konten
 Vorgeschlagene Besuche antippen, um sie zu bestätigen oder abzulehnen.
 
 ## Jahresrückblick-Karte
+
+<p align="center">
+  <img src="assets/screenshots/readme-year-card-de.png" alt="" width="360">
+  <img src="assets/screenshots/readme-year-card-dark.png" alt="" width="360">
+</p>
 
 ```yaml
 type: custom:dawarich-year-card

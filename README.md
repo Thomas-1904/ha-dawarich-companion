@@ -22,6 +22,12 @@ The integration talks to Dawarich **only through its public REST API (`/api/v1`)
 
 > Dawarich® is a registered EU trade mark of ZeitFlow UG (haftungsbeschränkt). This independent project contains no Dawarich code or logos.
 
+<p align="center">
+  <a href="assets/screenshots/readme-year-card.png"><img src="assets/screenshots/readme-year-card-top.png" alt="Year in review card" width="380"></a>
+  <a href="assets/screenshots/readme-timeline-card.png"><img src="assets/screenshots/readme-timeline-card.png" alt="Timeline card" width="380"></a>
+</p>
+<p align="center"><sub>Screenshots with demo data · tap to enlarge</sub></p>
+
 **Contents:** [Highlights](#highlights) · [Requirements](#requirements) · [Installation](#installation) · [Entities](#entities) · [Options](#options) · [How data is updated](#how-data-is-updated) · [Timeline card](#timeline-card) · [Actions](#actions) · [Events](#events) · [Blueprints](#blueprints) · [Voice assistant (Assist)](#voice-assistant-assist) · [Troubleshooting](#troubleshooting) · [Diagnostics](#diagnostics) · [Removal](#removal) · [Known limitations](#known-limitations) · [Versioning](#versioning) · [Maintenance](#maintenance) · [License](#license)
 
 ## Highlights
@@ -103,6 +109,11 @@ config_entry_id: …       # only with more than one account
 Tap a suggested visit to confirm or decline it.
 
 ## Year in review card
+
+<p align="center">
+  <img src="assets/screenshots/readme-year-card.png" alt="" width="360">
+  <img src="assets/screenshots/readme-year-card-dark.png" alt="" width="360">
+</p>
 
 ```yaml
 type: custom:dawarich-year-card
