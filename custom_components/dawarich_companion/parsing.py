@@ -243,7 +243,7 @@ def residency_top(residency: dict[str, Any] | None) -> tuple[str | None, list[di
     countries = [
         {
             "country": c.get("country_name"),
-            "code": c.get("country_code"),
+            "code": c.get("country_code") or c.get("iso_a2"),
             "days": as_int(c.get("days")) or 0,
         }
         for c in residency.get("countries") or []
@@ -312,15 +312,37 @@ def point_times(raw: Any) -> list[datetime]:
     return times
 
 
-def tracking_quality(times: list[datetime], now: datetime, stale_hours: float) -> dict[str, Any]:
-    """Rate the last 24 hours of tracking: good, patchy or off."""
+def _uncovered_minutes(a: datetime, b: datetime, covered: list[tuple[datetime, datetime]]) -> float:
+    """Minutes of [a, b] not inside any covered interval (e.g. a stay at a known place)."""
+    total = (b - a).total_seconds()
+    cursor = a
+    for start, end in sorted(covered):
+        start, end = max(start, cursor), min(end, b)
+        if end > start:
+            total -= (end - start).total_seconds()
+            cursor = end
+    return max(total, 0) / 60
+
+
+def tracking_quality(
+    times: list[datetime],
+    now: datetime,
+    stale_hours: float,
+    covered: list[tuple[datetime, datetime]] | None = None,
+) -> dict[str, Any]:
+    """Rate the last 24 hours of tracking: good, patchy or off.
+
+    Gaps while the user stayed at a detected visit do not count – a phone that does not
+    move sends few points on purpose.
+    """
     since = now - timedelta(hours=24)
     window = sorted(t for t in times if since <= t <= now)
     edges = [since, *window, now]
-    gap = max((b - a).total_seconds() for a, b in zip(edges, edges[1:])) / 60
+    spans = covered or []
+    gap = max(_uncovered_minutes(a, b, spans) for a, b in zip(edges, edges[1:]))
     if not window or (now - window[-1]) > timedelta(hours=stale_hours):
         quality = "off"
-    elif gap > 240 or len(window) < 24:
+    elif gap > 240:
         quality = "patchy"
     else:
         quality = "good"

@@ -1,74 +1,90 @@
-<p align="center"><img src="assets/logo.png" alt="Companion for Dawarich" width="420"></p>
-
 <p align="center">
-  <a href="https://hacs.xyz/"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS"></a>
-  <a href="https://github.com/Thomas-1904/ha-dawarich-companion/releases"><img src="https://img.shields.io/github/v/release/Thomas-1904/ha-dawarich-companion" alt="Release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Thomas-1904/ha-dawarich-companion" alt="License"></a>
-  <a href="https://github.com/Thomas-1904/ha-dawarich-companion/actions/workflows/validate.yml"><img src="https://github.com/Thomas-1904/ha-dawarich-companion/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
+  <img src="assets/logo.png" alt="Companion for Dawarich" width="420">
 </p>
 
-**Companion for Dawarich** is an unofficial, community-made Home Assistant integration for your
-self-hosted [Dawarich](https://dawarich.app) server. It brings your location history into Home Assistant:
-visits with real place names, a visits calendar, yearly and monthly distances, days per country,
-a tracking watchdog, family locations, your newest photo – plus a ready-made timeline card.
+<h1 align="center">Companion for Dawarich</h1>
 
-> **Not affiliated with Dawarich.** Dawarich® is a registered EU trade mark of ZeitFlow UG (haftungsbeschränkt).
-> This independent project only talks to the public Dawarich API and contains no Dawarich code or logos.
-> 🇩🇪 [Deutsche Anleitung](README.de.md)
+<p align="center">
+  <em>Unofficial community integration – not affiliated with the Dawarich project.<br>
+  <a href="README.de.md">Deutsch</a></em>
+</p>
 
-## Features
+<p align="center">
+  <a href="https://github.com/Thomas-1904/ha-dawarich-companion/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Thomas-1904/ha-dawarich-companion?color=0f766e"></a>
+  <a href="https://hacs.xyz"><img alt="HACS / Marketplace" src="https://img.shields.io/badge/HACS%20%2F%20Marketplace-Custom-0f766e"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/Thomas-1904/ha-dawarich-companion?color=0f766e"></a>
+  <a href="https://github.com/Thomas-1904/ha-dawarich-companion/actions/workflows/validate.yml"><img alt="Validate" src="https://github.com/Thomas-1904/ha-dawarich-companion/actions/workflows/validate.yml/badge.svg"></a>
+</p>
 
-| | |
-|---|---|
-| **Sensors – totals** | Total distance, points, geocoded points, countries, cities |
-| **Sensors – this year** | Distance this year (monthly values and yearly digest as attributes), distance this month, countries and cities this year, travel days, current and longest streak, top country (days per country as attribute) |
-| **Sensors – live** | **Current place**, last point (time, position, battery, accuracy), current country, last visit (short place name), visits today (list as attribute), suggested visits, places |
-| **Sensors – today** | **Distance today**, **last trip** (km, duration, mode as attributes) |
-| **Tracking quality** | Points and largest gap in the last 24 h, rating *good / patchy / off* |
-| **Events** | `event.*_place` (*arrived*, *left*) and `event.*_region` (*country_changed*, *city_changed*), also fired as `dawarich_companion_event` on the event bus |
-| **Tracking watchdog** | Binary sensor *Tracking active* plus a **repair notice** when no point arrived for *n* hours |
-| **Calendar** | Every visit as an event – usable in calendar cards and automations |
-| **Device trackers** | Own position from Dawarich (off by default) and **family members** that share their location |
-| **Image** | Newest photo from Immich / Photoprism through Dawarich |
-| **Actions** | `get_visits`, `get_tracks` (with response), `set_visit_status`, `rename_visit`, `create_place`, `create_note`, `import_history` (fill gaps from the HA history), `sync_zones` (HA zones → Dawarich areas), `refresh` |
-| **Forwarding** | Optionally send positions of Home Assistant trackers/persons to Dawarich |
-| **Timeline card** | `custom:dawarich-timeline-card` is registered automatically – no extra resource needed |
-| **Blueprints** | Tracking stopped · New country entered · Daily summary |
-| **Diagnostics** | Raw API samples with coordinates, URL and key redacted |
+Brings your self-hosted location history from [Dawarich](https://dawarich.app) into Home Assistant: where you are right now, the places you visited with real names, today's distance, yearly statistics, days per country, a watchdog for your tracking app – plus events for automations and a ready-made timeline card.
 
-Endpoints your server does not offer (e.g. photos without Immich) are detected and skipped.
-Every Dawarich account (each family member with their own API key) is added as its own entry.
+The integration talks to Dawarich **only through its public REST API (`/api/v1`)** with your personal API key. It reads your data and, where you ask it to, writes visits, places, notes and points back – nothing else. Dawarich stays the source of truth. Questions about this integration go to this repository, not to the Dawarich project.
+
+> Dawarich® is a registered EU trade mark of ZeitFlow UG (haftungsbeschränkt). This independent project contains no Dawarich code or logos.
+
+**Contents:** [Highlights](#highlights) · [Requirements](#requirements) · [Installation](#installation) · [Entities](#entities) · [Options](#options) · [How data is updated](#how-data-is-updated) · [Timeline card](#timeline-card) · [Actions](#actions) · [Events](#events) · [Blueprints](#blueprints) · [Voice assistant (Assist)](#voice-assistant-assist) · [Troubleshooting](#troubleshooting) · [Diagnostics](#diagnostics) · [Removal](#removal) · [Known limitations](#known-limitations) · [Versioning](#versioning) · [Maintenance](#maintenance) · [License](#license)
+
+## Highlights
+
+- 📍 **Current place** – from an open visit in Dawarich, otherwise the nearest known place
+- 🗓️ **Visits** with real place names as sensors and as a calendar; confirm, decline or rename them from Home Assistant
+- 🚗 **Today** – distance today and your last trip with duration and mode
+- 🌍 **Statistics** – total, this year and this month; countries, cities, days per country, streaks
+- 🩺 **Tracking watchdog** – quality rating, largest gap, and a repair notice when your tracking app stops sending
+- 🔔 **Events** – arrived / left a place, country or city changed – for your own automations
+- 🧩 **Timeline card** included, registered automatically
+- ↩️ **Fill gaps** – send positions from Home Assistant's history to Dawarich
 
 ## Requirements
 
-- Dawarich server with API access (tested with 1.2x). Place names need reverse geocoding in Dawarich.
+- Dawarich with API access, **1.0 or newer** (tested with 1.22). Place names need reverse geocoding to be enabled in Dawarich.
 - Home Assistant **2026.3** or newer.
-- A tracking app that sends points to Dawarich often enough (e.g. the Dawarich app with distance filter 50 m, time filter 1 min) – visit detection needs several points per stay.
+- A tracking app that sends points often enough – e.g. the Dawarich app with distance filter ≈ 50 m and time filter ≈ 1 min. Visit detection needs several points per stay.
 
 ## Installation
 
-### Marketplace / HACS
-1. Marketplace (HACS on older versions) → ⋮ → *Add from link* / *Custom repositories* → `https://github.com/Thomas-1904/ha-dawarich-companion`, type *Integration*.
-2. Install **Companion for Dawarich**, restart Home Assistant.
-3. *Settings → Devices & services → Add integration → Companion for Dawarich*.
+**Marketplace (Home Assistant 2026.11 and newer):** Settings → Marketplace → ⋮ → *Add from link* → `https://github.com/Thomas-1904/ha-dawarich-companion` → install *Companion for Dawarich* → restart Home Assistant.
 
-### Manual
-Download `dawarich_companion.zip` from the latest release, unpack it into `config/custom_components/dawarich_companion` and restart.
+**HACS (Home Assistant 2026.10 and older):** HACS → ⋮ → *Custom repositories* → the URL above, type *Integration* → install → restart Home Assistant.
 
-## Configuration
+**Manual:** download `dawarich_companion.zip` from the latest [release](https://github.com/Thomas-1904/ha-dawarich-companion/releases), unpack it to `/config/custom_components/dawarich_companion`, restart Home Assistant.
 
-| Field | |
+Then: Settings → Devices & services → Add integration → **Companion for Dawarich**, enter the server URL (e.g. `http://192.168.1.10:3000`) and your API key (Dawarich → *Account*). Untick *Verify SSL certificate* only for self-signed certificates. If the key changes, Home Assistant asks for the new one (re-authentication); URL, key and SSL can be changed any time under ⋮ → *Reconfigure*.
+
+Each Dawarich account (e.g. each family member with their own key) is added as its own entry.
+
+## Entities
+
+| Group | Entities |
 |---|---|
-| Server URL | e.g. `http://192.168.1.10:3000` |
-| API key | Dawarich → *Account* |
-| Verify SSL | off for self-signed certificates |
+| Now | *Current place* (with source visit/place, since, distance), *Current country* (with city), *Last point* (time; battery, accuracy, speed as attributes), *Location* tracker (off by default) |
+| Visits | *Last visit*, *Visits today* (list as attribute), *Suggested visits*, *Places*, calendar *Visits* |
+| Today | *Distance today*, *Last trip* (start, end, duration, mode as attributes) |
+| Tracking | *Tracking active* (binary), *Tracking quality* (good / patchy / off), *Points (24 h)*, *Largest gap (24 h)* |
+| Statistics | *Total distance*, *Points tracked*, *Geocoded points*, *Countries visited*, *Cities visited*, *Distance this year* (monthly values and yearly digest as attributes), *Distance this month*, *Countries this year*, *Cities this year*, *Days with movement this year*, *Current streak*, *Longest streak*, *Top country this year* (days per country as attribute) |
+| Events | *Place* (arrived, left), *Country & city* (country_changed, city_changed) |
+| Experimental | *Family* trackers for members who share their location, *Latest photo* (Immich / Photoprism through Dawarich) |
+| Diagnostic | *Server* (connectivity), *Server version* |
 
-Server, key and SSL can be changed later with *⋮ → Reconfigure*.
+Features your server does not offer (e.g. family or photos) are detected and switched off automatically.
 
-**Options:** update interval (10 min), tracking alarm after (6 h), repair notice on/off, days of visits for the sensors (7),
-place radius for *Current place* (100 m), trackers to forward to Dawarich and their minimum distance (30 m). Insights, residency, digest, places and photos refresh hourly.
+## Options
 
-> Forwarding: do not forward a device that already sends to Dawarich through an app or another integration.
+Settings → Devices & services → Companion for Dawarich → *Configure*:
+
+- **Update interval** in minutes (default 10, 2–120).
+- **Tracking alarm after** hours without a new point (default 6) and **repair notice** on/off.
+- **Days of visits** the visit sensors look back (default 7).
+- **Place radius** for *Current place* (default 100 m).
+- **Send these trackers to Dawarich** *(experimental, off by default)* and the **minimum distance** between sent points (default 30 m). Do not forward a device that already sends to Dawarich through an app.
+
+## How data is updated
+
+- **Every update interval:** statistics, newest point, visits, tracks of today and yesterday, family locations.
+- **Every 30 minutes:** the points of the last 24 hours (slim) for the tracking quality.
+- **Every hour:** residency, insights, digest, places, photos.
+- On `429` the integration waits as long as Dawarich asks (`Retry-After`). Endpoints that answer `404` are not asked again until the next restart.
+- Dawarich has no push channel – everything is polling.
 
 ## Timeline card
 
@@ -76,7 +92,7 @@ place radius for *Current place* (100 m), trackers to forward to Dawarich and th
 type: custom:dawarich-timeline-card
 title: My day            # optional
 days: 7                  # 1–14
-show_tracks: true        # routes and km between visits
+show_tracks: true        # trips and km between visits
 config_entry_id: …       # only with more than one account
 ```
 
@@ -84,106 +100,80 @@ Tap a suggested visit to confirm or decline it.
 
 ## Actions
 
-```yaml
-action: dawarich_companion.get_visits
-data:
-  start: "2026-12-09 00:00:00"
-  end: "2026-12-09 23:59:59"
-response_variable: result   # result.visits[] → id, name, short_name, status, start, end, duration_min, latitude, longitude, city, country
-```
+| Action | What it does |
+|---|---|
+| `get_visits` | Visits in a period (response: id, name, short_name, status, start, end, duration_min, position, city, country) |
+| `get_tracks` | Trips in a period (response with `distance_km`, duration, mode, coordinates) |
+| `set_visit_status` · `rename_visit` | Confirm / decline a visit, give it a name |
+| `create_place` · `create_note` | New place; note at a position (entity, coordinates or the newest point) |
+| `import_history` | Send positions of trackers/persons from Home Assistant's history to Dawarich – fills gaps, max. 31 days per call |
+| `sync_zones` | Create a Dawarich area for every Home Assistant zone that does not exist there yet (by name, passive zones skipped) |
+| `refresh` | Refresh now, including the hourly data |
 
 ```yaml
-action: dawarich_companion.create_note
-data:
-  title: Great restaurant
-  entity_id: person.me       # or latitude/longitude; default is the newest Dawarich point
-```
-
-From your own cards: `hass.callWS({type: "call_service", domain: "dawarich_companion", service: "get_visits", service_data: {...}, return_response: true})`.
-
-```yaml
-action: dawarich_companion.import_history   # fill a gap, max. 31 days per call
+action: dawarich_companion.import_history
 data:
   entity_id: [person.me]
   start: "2026-10-26 00:00:00"
   end: "2026-11-20 00:00:00"
-  min_distance: 30
 response_variable: result   # positions_found, points_sent
 ```
 
-`sync_zones` creates a Dawarich area for every Home Assistant zone that does not exist there yet (matched by name, passive zones skipped).
+From your own cards: `hass.callWS({type: "call_service", domain: "dawarich_companion", service: "get_visits", service_data: {...}, return_response: true})`.
 
 ## Events
 
-```yaml
-triggers:
-  - trigger: state
-    entity_id: event.dawarich_place   # your place event entity
-    not_from: unavailable
-conditions:
-  - condition: state
-    entity_id: event.dawarich_place
-    attribute: event_type
-    state: arrived
-actions:
-  - action: notify.mobile_app_phone
-    data:
-      message: "Arrived at {{ state_attr('event.dawarich_place', 'place') }}"
-```
-
-Events are derived by comparing two refreshes, so they arrive with the update interval and Dawarich's own visit detection.
-Nothing fires on the first refresh after a restart. *Current place* uses an open visit first, otherwise the nearest known place within the radius.
+- Event entity *Place*: `arrived` / `left` with `place`, `full_name`, `source` (visit or place).
+- Event entity *Country & city*: `country_changed` with `country`, `country_code`, `previous`, `first_this_year`; `city_changed` with `city`, `previous`, `country`.
+- The same events are fired on the event bus as `dawarich_companion_event` (`kind`, `type` plus the fields above).
+- Events come from comparing two updates, so they arrive with the update interval and Dawarich's own visit detection. Nothing fires on the first update after a restart. Countries are compared by ISO code where Dawarich provides it.
 
 ## Blueprints
 
-Import from `blueprints/automation/dawarich_companion/`:
-[tracking_stopped](blueprints/automation/dawarich_companion/tracking_stopped.yaml) ·
-[new_country](blueprints/automation/dawarich_companion/new_country.yaml) ·
-[daily_summary](blueprints/automation/dawarich_companion/daily_summary.yaml)
+| Blueprint | Import |
+|---|---|
+| Tracking stopped – notify when no point arrived for the alarm time, and when it works again | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FThomas-1904%2Fha-dawarich-companion%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdawarich_companion%2Ftracking_stopped.yaml) |
+| New country – notify on a country change, optionally only for countries not visited this year | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FThomas-1904%2Fha-dawarich-companion%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdawarich_companion%2Fnew_country.yaml) |
+| Daily summary – the places of the day as a notification | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FThomas-1904%2Fha-dawarich-companion%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdawarich_companion%2Fdaily_summary.yaml) |
 
-## Notes
+## Voice assistant (Assist)
 
-- Only the documented Dawarich API `/api/v1` (the Dawarich project's Swagger specification) is used; that specification is the reference.
-- **Experimental:** family locations, photos and forwarding of trackers – these endpoints are only loosely documented. Forwarding is off by default; family and photos switch themselves off when the server does not offer them.
-- On `429` the integration honours `Retry-After`. Default interval 10 minutes, hourly data once an hour.
-- Minimum server version: 1.0 (repair notice for older servers).
+Expose the sensors you want (Settings → Voice assistants → Expose). With an AI conversation agent, questions such as "Where am I?" (*Current place*), "How far did I drive today?" (*Distance today*) or "Where was I on Saturday?" (calendar *Visits*) work out of the box.
 
 ## Troubleshooting
 
-- *Tracking quality* is *patchy* or *off*: check the tracking app (battery optimisation off, distance filter ≈ 50 m, time filter ≈ 1 min).
-- No place names: enable reverse geocoding in Dawarich.
-- Entities unavailable: *Settings → Devices & services → Companion for Dawarich → ⋮ → Download diagnostics* and attach the file to an issue (URL, key and coordinates are redacted).
+- **Tracking quality patchy or off:** check the tracking app – battery optimisation off, distance filter ≈ 50 m, time filter ≈ 1 min. Stays at a detected visit do not count as gaps.
+- **No place names / Current place empty:** enable reverse geocoding in Dawarich; generic places (*Unknown*, *Searched Address*) are ignored.
+- **Setup fails with "cannot connect":** check the URL (with port) and, for self-signed certificates, untick *Verify SSL certificate*.
+- **Repair notice "server too old":** update Dawarich.
+- **Entities unavailable:** see the log and the diagnostics below.
 
-## Known limitations
+## Diagnostics
 
-- Polling only – Dawarich has no push channel. Visits appear when Dawarich has detected them.
-- Distance today and last trip need Dawarich *tracks*; older servers without tracks leave them unavailable.
-- `import_history` only covers what the Home Assistant recorder still keeps.
+Settings → Devices & services → Companion for Dawarich → ⋮ → *Download diagnostics*. The file contains the setup, the Dawarich version, which endpoints respond and short samples of each response. API key, URL, title, coordinates, addresses and place names are redacted. Please attach it to bug reports.
 
 ## Removal
 
-*Settings → Devices & services → Companion for Dawarich → ⋮ → Delete*, then remove it in the Marketplace/HACS. Data in Dawarich is not touched.
+Delete the integration under Settings → Devices & services, then remove it in the Marketplace / HACS (or delete `custom_components/dawarich_companion`). Your data in Dawarich is not touched; areas, places or notes created through the integration stay there.
 
-## Privacy
+## Known limitations
 
-Location history is personal data. Only add accounts of people who agreed to it.
-Positions in sensor attributes are stored by the Home Assistant recorder like any other state – exclude entities if you do not want that.
+- Tested with one Dawarich instance (1.22, Docker) and one account. Several accounts should work but are untested.
+- **Experimental:** family locations, photos and forwarding of trackers – these endpoints are only loosely documented.
+- Distance today and last trip need Dawarich *tracks*; on servers without tracks they stay unavailable.
+- Dawarich may store country names in different languages ("Germany" / "Deutschland"); *Current country* shows what Dawarich delivers.
+- `import_history` only covers what Home Assistant's recorder still keeps.
 
 ## Versioning
 
-Releases follow Home Assistant's scheme `YEAR.MONTH.PATCH` (e.g. `2026.12.0`). All changes are listed in the [changelog](CHANGELOG.md).
-Releases are published by the *Publish release* workflow (see `.github/workflows/publish.yml`).
+Releases follow Home Assistant's scheme `YEAR.MONTH.PATCH` (e.g. `2026.12.1`). All changes are listed in the [changelog](CHANGELOG.md). Releases are built by the *Publish release* workflow.
 
 ## Maintenance
 
-This is a hobby project, maintained in my free time as time and interest allow.
-Issues and pull requests are welcome, but there is no guaranteed response time or support.
+This is a hobby project, maintained in my spare time as time and interest allow. Issues and pull requests are welcome, but there is no guaranteed response time or support.
 
-The integration was developed with AI assistance (Claude by Anthropic). Concept, requirements, testing and
-maintenance are done by the author, Thomas-1904. Changes are reviewed and covered by automated tests,
-and I use the integration every day with my own Dawarich server.
+This integration was developed with AI assistance (Claude by Anthropic). Concept, requirements, testing and maintenance are by Thomas-1904. Changes are reviewed and covered by automated tests, and the integration is in daily use with the author's own Dawarich server.
 
 ## License
 
-MIT – see [LICENSE](LICENSE). Dawarich itself is a separate project with its own license (AGPL-3.0).
-The icon and logo are an original design made for this integration and are not the Dawarich logo.
+MIT – see [LICENSE](LICENSE). Dawarich itself is a separate project with its own license (AGPL-3.0). The icon and logo are an original design for this integration.

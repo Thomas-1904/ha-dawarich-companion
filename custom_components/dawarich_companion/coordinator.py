@@ -188,7 +188,12 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
             photos=normalize_photos(photos) if photos is not None else None,
             tracks=normalize_tracks(tracks_raw) if tracks_raw is not None else [],
             quality=(
-                tracking_quality(times, now, opts.get(CONF_STALE_HOURS, DEFAULT_STALE_HOURS))
+                tracking_quality(
+                    times,
+                    now,
+                    opts.get(CONF_STALE_HOURS, DEFAULT_STALE_HOURS),
+                    [(v["start"], v["end"] or now) for v in visits if v["status"] != "declined"],
+                )
                 if "quality" not in self._unsupported
                 else None
             ),
@@ -228,11 +233,16 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
                 events.append(("place", "arrived", {"place": data.place["name"], "full_name": new,
                                                     "source": data.place["source"]}))
         p_old, p_new = prev.last_point or {}, data.last_point or {}
-        if p_new.get("country") and p_old.get("country") and p_new["country"] != p_old["country"]:
+        # Compare country codes when known: Dawarich mixes languages ("Germany" / "Deutschland").
+        key_old = p_old.get("country_code") or p_old.get("country")
+        key_new = p_new.get("country_code") or p_new.get("country")
+        same_kind = bool(p_old.get("country_code")) == bool(p_new.get("country_code"))
+        if key_new and key_old and same_kind and key_new.lower() != key_old.lower():
             _, seen = residency_top(prev.residency)
             names = {c["country"] for c in seen} | {c["code"] for c in seen}
-            events.append(("region", "country_changed", {"country": p_new["country"], "previous": p_old["country"],
-                                                         "first_this_year": p_new["country"] not in names}))
+            first = p_new.get("country") not in names and (p_new.get("country_code") or "").upper() not in names
+            events.append(("region", "country_changed", {"country": p_new.get("country"), "country_code": p_new.get("country_code"),
+                                                         "previous": p_old.get("country"), "first_this_year": first}))
         if p_new.get("city") and p_old.get("city") and p_new["city"] != p_old["city"]:
             events.append(("region", "city_changed", {"city": p_new["city"], "previous": p_old["city"],
                                                       "country": p_new.get("country")}))

@@ -178,3 +178,17 @@ def test_visit_display_name():
     v = parsing.normalize_visit({"id": 1, "name": "Searched Address", "display_name": "Strand", "status": "confirmed",
                                  "started_at": "2026-12-10T09:00:00Z"})
     assert v["name"] == "Strand"
+
+
+def test_tracking_quality_ignores_stays():
+    now = _t(12)
+    night = [_t(1) - parsing.timedelta(hours=h) for h in range(13)]
+    times = night + [_t(9), _t(10), _t(11), _t(11, 50)]
+    assert parsing.tracking_quality(times, now, 6)["quality"] == "patchy"
+    q = parsing.tracking_quality(times, now, 6, covered=[(_t(1), _t(9))])
+    assert q["quality"] == "good" and q["largest_gap_min"] < 240
+
+
+def test_residency_code_from_iso():
+    top, rows = parsing.residency_top({"countries": [{"country_name": "Germany", "iso_a2": "DE", "days": 3}]})
+    assert top == "Germany" and rows[0]["code"] == "DE"

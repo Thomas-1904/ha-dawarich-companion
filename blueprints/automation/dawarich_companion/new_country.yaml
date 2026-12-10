@@ -1,24 +1,31 @@
 blueprint:
   name: Dawarich – new country entered
   description: >-
-    Notifies you when the "Current country" sensor of Companion for Dawarich
-    changes to another country (based on the newest Dawarich point).
+    Notifies you when Companion for Dawarich reports a country change
+    (event entity "Country & city", event type "country_changed").
+    Countries are compared by ISO code, so mixed languages in Dawarich
+    ("Germany" / "Deutschland") do not cause false alarms.
   domain: automation
   source_url: https://github.com/Thomas-1904/ha-dawarich-companion/blob/main/blueprints/automation/dawarich_companion/new_country.yaml
   input:
-    country_sensor:
-      name: Current country sensor
+    region_event:
+      name: Country & city event
       selector:
         entity:
           filter:
             - integration: dawarich_companion
-              domain: sensor
+              domain: event
     notify_device:
       name: Phone to notify
       selector:
         device:
           filter:
             - integration: mobile_app
+    only_first:
+      name: Only countries not visited this year
+      default: false
+      selector:
+        boolean:
     greeting:
       name: Greeting
       default: Welcome to
@@ -29,24 +36,23 @@ mode: queued
 
 variables:
   greeting: !input greeting
+  only_first: !input only_first
 
 triggers:
   - trigger: state
-    entity_id: !input country_sensor
+    entity_id: !input region_event
+    not_from: unavailable
 
 conditions:
   - condition: template
     value_template: >-
-      {{ trigger.from_state is not none
-         and trigger.from_state.state not in ['unknown', 'unavailable', '', 'None']
-         and trigger.to_state.state not in ['unknown', 'unavailable', '', 'None']
-         and trigger.from_state.state != trigger.to_state.state }}
+      {{ trigger.to_state.attributes.event_type == 'country_changed'
+         and (not only_first or trigger.to_state.attributes.first_this_year) }}
 
 actions:
   - device_id: !input notify_device
     domain: mobile_app
     type: notify
-    title: "{{ greeting }} {{ trigger.to_state.state }}"
+    title: "{{ greeting }} {{ trigger.to_state.attributes.country }}"
     message: >-
-      {% set city = state_attr(trigger.entity_id, 'city') %}{{ city ~ ', ' if city else '' }}{{ trigger.to_state.state }}
-      – coming from {{ trigger.from_state.state }}.
+      Coming from {{ trigger.to_state.attributes.previous }}{{ ' – first time this year' if trigger.to_state.attributes.first_this_year else '' }}.

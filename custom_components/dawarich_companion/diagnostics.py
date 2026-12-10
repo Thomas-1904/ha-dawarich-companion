@@ -14,7 +14,10 @@ from .api import DawarichError
 from .coordinator import DawarichConfigEntry
 from .parsing import visit_to_json
 
-TO_REDACT = {CONF_API_KEY, CONF_URL, "api_key", "email", "latitude", "longitude", "lat", "lon", "coordinates"}
+TO_REDACT = {
+    CONF_API_KEY, CONF_URL, "api_key", "email", "latitude", "longitude", "lat", "lon", "coordinates",
+    "lonlat", "name", "short_name", "display_name", "custom_name", "location_label", "city", "district", "street", "housenumber", "postcode", "address", "locality", "ssid", "bssid",
+}
 
 
 async def _sample(coro: Any) -> Any:
@@ -49,7 +52,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Dawaric
     fwd = coordinator.forwarder
     return async_redact_data(
         {
-            "entry": {"data": dict(entry.data), "options": dict(entry.options), "title": entry.title},
+            "entry": {"data": dict(entry.data), "options": dict(entry.options), "title": "**REDACTED**"},
             "server_version": client.server_version,
             "unsupported": sorted(data.unsupported) if data else None,
             "forwarder": {"entities": fwd.entity_ids, "sent": fwd.sent, "failed": fwd.failed} if fwd else None,

@@ -1,94 +1,177 @@
-<p align="center"><img src="assets/logo.png" alt="Companion for Dawarich" width="420"></p>
+<p align="center">
+  <img src="assets/logo.png" alt="Companion for Dawarich" width="420">
+</p>
 
-# Companion for Dawarich – Deutsch
+<h1 align="center">Companion for Dawarich</h1>
 
-Inoffizielle Community-Integration für Home Assistant, die deinen selbst gehosteten [Dawarich](https://dawarich.app)-Server einbindet:
-Besuche mit echten Ortsnamen, Besuchs-Kalender, Strecke pro Jahr und Monat, Tage pro Land, Tracking-Wächter,
-Familien-Standorte, neuestes Foto und eine fertige Timeline-Karte.
+<p align="center">
+  <em>Inoffizielle Community-Integration – nicht verbunden mit dem Dawarich-Projekt.<br>
+  <a href="README.md">English</a></em>
+</p>
 
-> **Keine offizielle Integration von Dawarich.** Dawarich® ist eine eingetragene EU-Marke der ZeitFlow UG (haftungsbeschränkt).
-> Dieses unabhängige Projekt nutzt nur die öffentliche Dawarich-API und enthält weder Code noch Logos von Dawarich.
+<p align="center">
+  <a href="https://github.com/Thomas-1904/ha-dawarich-companion/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Thomas-1904/ha-dawarich-companion?color=0f766e"></a>
+  <a href="https://hacs.xyz"><img alt="HACS / Marketplace" src="https://img.shields.io/badge/HACS%20%2F%20Marketplace-Custom-0f766e"></a>
+  <a href="LICENSE"><img alt="Lizenz" src="https://img.shields.io/github/license/Thomas-1904/ha-dawarich-companion?color=0f766e"></a>
+  <a href="https://github.com/Thomas-1904/ha-dawarich-companion/actions/workflows/validate.yml"><img alt="Validate" src="https://github.com/Thomas-1904/ha-dawarich-companion/actions/workflows/validate.yml/badge.svg"></a>
+</p>
 
-## Funktionen
+Holt deinen selbst gehosteten Standortverlauf aus [Dawarich](https://dawarich.app) in Home Assistant: wo du gerade bist, besuchte Orte mit echten Namen, die Strecke von heute, Jahresstatistiken, Tage pro Land, einen Wächter für deine Tracking-App – dazu Ereignisse für Automationen und eine fertige Timeline-Karte.
 
-- **Sensoren:** Gesamtwerte (Strecke, Punkte, Länder, Städte), Werte dieses Jahres und Monats, Reisetage, Serien, häufigstes Land mit Tagen pro Land, letzter Punkt, aktuelles Land, letzter Besuch, Besuche heute, Besuchsvorschläge, Orte.
-- **Neu:** Sensoren *Aktueller Ort*, *Strecke heute*, *Letzte Fahrt*, *Tracking-Qualität* (Punkte und größte Lücke in 24 h).
-- **Ereignisse:** *Ort* (angekommen/verlassen) und *Land & Stadt* (gewechselt) für Automationen.
-- **Tracking-Wächter:** Binärsensor *Tracking aktiv* und ein **Reparatur-Hinweis**, wenn *n* Stunden kein Punkt ankam.
-- **Kalender:** jeder Besuch als Termin.
-- **Tracker:** eigene Position aus Dawarich (standardmäßig aus) und **Familienmitglieder**, die ihren Standort teilen.
-- **Bild:** neuestes Foto aus Immich/Photoprism über Dawarich.
-- **Aktionen:** Besuche und Strecken abrufen, Besuch bestätigen/ablehnen/umbenennen, Ort anlegen, Notiz anlegen, **Verlauf importieren** (Lücken aus dem Home-Assistant-Verlauf füllen, max. 31 Tage je Aufruf), **Zonen abgleichen** (HA-Zonen als Dawarich-Bereiche), aktualisieren.
-- **Weiterleitung:** optional Positionen von Home-Assistant-Trackern oder Personen an Dawarich senden.
-- **Timeline-Karte** `custom:dawarich-timeline-card` – wird automatisch geladen.
-- **Blueprints:** Tracking ausgefallen · Neues Land · Tagesrückblick.
+Die Integration spricht mit Dawarich **ausschließlich über die öffentliche REST-API (`/api/v1`)** mit deinem persönlichen API-Key. Sie liest deine Daten und schreibt – nur wenn du es auslöst – Besuche, Orte, Notizen und Punkte zurück. Dawarich bleibt die maßgebliche Quelle. Fragen zu dieser Integration bitte hier im Repository stellen, nicht beim Dawarich-Projekt.
+
+> Dawarich® ist eine eingetragene EU-Marke der ZeitFlow UG (haftungsbeschränkt). Dieses unabhängige Projekt enthält weder Code noch Logos von Dawarich.
+
+**Inhalt:** [Highlights](#highlights) · [Voraussetzungen](#voraussetzungen) · [Installation](#installation) · [Entitäten](#entitäten) · [Optionen](#optionen) · [Wie die Daten aktualisiert werden](#wie-die-daten-aktualisiert-werden) · [Timeline-Karte](#timeline-karte) · [Aktionen](#aktionen) · [Ereignisse](#ereignisse) · [Blueprints](#blueprints) · [Sprachassistent (Assist)](#sprachassistent-assist) · [Fehlersuche](#fehlersuche) · [Diagnose](#diagnose) · [Entfernen](#entfernen) · [Bekannte Grenzen](#bekannte-grenzen) · [Versionen](#versionen) · [Pflege](#pflege) · [Lizenz](#lizenz)
+
+## Highlights
+
+- 📍 **Aktueller Ort** – aus einem offenen Besuch in Dawarich, sonst der nächste bekannte Ort
+- 🗓️ **Besuche** mit echten Ortsnamen als Sensoren und Kalender; in Home Assistant bestätigen, ablehnen oder umbenennen
+- 🚗 **Heute** – Strecke heute und letzte Fahrt mit Dauer und Verkehrsmittel
+- 🌍 **Statistik** – gesamt, dieses Jahr, diesen Monat; Länder, Städte, Tage pro Land, Serien
+- 🩺 **Tracking-Wächter** – Qualitätsbewertung, größte Lücke und ein Reparatur-Hinweis, wenn die Tracking-App nichts mehr sendet
+- 🔔 **Ereignisse** – Ort erreicht/verlassen, Land oder Stadt gewechselt – für eigene Automationen
+- 🧩 **Timeline-Karte** inklusive, wird automatisch geladen
+- ↩️ **Lücken füllen** – Positionen aus dem Home-Assistant-Verlauf an Dawarich senden
 
 ## Voraussetzungen
 
-- Dawarich-Server mit API (getestet mit 1.2x), Adressauflösung für Ortsnamen.
+- Dawarich mit API-Zugang, **ab 1.0** (getestet mit 1.22). Für Ortsnamen muss die Adressauflösung (Reverse Geocoding) in Dawarich aktiv sein.
 - Home Assistant **2026.3** oder neuer.
-- Eine Tracking-App, die oft genug Punkte sendet (z. B. Dawarich-App mit Distanzfilter 50 m und Zeitfilter 1 min).
+- Eine Tracking-App, die oft genug Punkte sendet – z. B. die Dawarich-App mit Distanzfilter ≈ 50 m und Zeitfilter ≈ 1 min. Die Besuchserkennung braucht mehrere Punkte pro Aufenthalt.
 
 ## Installation
 
-1. Marketplace (ältere Versionen: HACS) → ⋮ → *Über Link hinzufügen* / *Benutzerdefinierte Repositories* → `https://github.com/Thomas-1904/ha-dawarich-companion`, Typ *Integration*.
-2. **Companion for Dawarich** herunterladen, Home Assistant neu starten.
-3. *Einstellungen → Geräte & Dienste → Integration hinzufügen → Companion for Dawarich*: Server-Adresse und API-Key (Dawarich → *Konto*) eintragen.
+**Marketplace (Home Assistant 2026.11 und neuer):** Einstellungen → Marketplace → ⋮ → *Über Link hinzufügen* → `https://github.com/Thomas-1904/ha-dawarich-companion` → *Companion for Dawarich* installieren → Home Assistant neu starten.
+
+**HACS (Home Assistant 2026.10 und älter):** HACS → ⋮ → *Benutzerdefinierte Repositories* → obige Adresse, Typ *Integration* → installieren → neu starten.
+
+**Manuell:** `dawarich_companion.zip` aus dem neuesten [Release](https://github.com/Thomas-1904/ha-dawarich-companion/releases) nach `/config/custom_components/dawarich_companion` entpacken, neu starten.
+
+Danach: Einstellungen → Geräte & Dienste → Integration hinzufügen → **Companion for Dawarich**, Server-Adresse (z. B. `http://192.168.1.10:3000`) und API-Key (Dawarich → *Konto*) eintragen. *SSL-Zertifikat prüfen* nur bei selbst signierten Zertifikaten abschalten. Ändert sich der Key, fragt Home Assistant danach (erneute Anmeldung); Adresse, Key und SSL lassen sich jederzeit über ⋮ → *Neu konfigurieren* ändern.
+
+Jedes Dawarich-Konto (z. B. jedes Familienmitglied mit eigenem Key) wird als eigener Eintrag hinzugefügt.
+
+## Entitäten
+
+| Gruppe | Entitäten |
+|---|---|
+| Jetzt | *Aktueller Ort* (mit Quelle Besuch/Ort, seit, Abstand), *Aktuelles Land* (mit Stadt), *Letzter Punkt* (Zeit; Akku, Genauigkeit, Tempo als Attribute), Tracker *Standort* (standardmäßig aus) |
+| Besuche | *Letzter Besuch*, *Besuche heute* (Liste als Attribut), *Vorgeschlagene Besuche*, *Orte*, Kalender *Besuche* |
+| Heute | *Strecke heute*, *Letzte Fahrt* (Start, Ende, Dauer, Verkehrsmittel als Attribute) |
+| Tracking | *Tracking aktiv* (binär), *Tracking-Qualität* (gut / lückenhaft / aus), *Punkte (24 h)*, *Größte Lücke (24 h)* |
+| Statistik | *Strecke gesamt*, *Punkte gesamt*, *Punkte mit Adresse*, *Länder gesamt*, *Städte gesamt*, *Strecke dieses Jahr* (Monatswerte und Jahresrückblick als Attribute), *Strecke diesen Monat*, *Länder dieses Jahr*, *Städte dieses Jahr*, *Tage mit Bewegung dieses Jahr*, *Aktuelle Serie*, *Längste Serie*, *Häufigstes Land dieses Jahr* (Tage pro Land als Attribut) |
+| Ereignisse | *Ort* (angekommen, verlassen), *Land & Stadt* (Land gewechselt, Stadt gewechselt) |
+| Experimentell | Tracker für *Familienmitglieder*, die ihren Standort teilen, *Neuestes Foto* (Immich / Photoprism über Dawarich) |
+| Diagnose | *Server* (Verbindung), *Server-Version* |
+
+Funktionen, die dein Server nicht anbietet (z. B. Familie oder Fotos), werden erkannt und automatisch abgeschaltet.
 
 ## Optionen
 
-Abfrageintervall (10 min), Tracking-Alarm nach (6 h), Reparatur-Hinweis an/aus, Tage mit Besuchen (7), Umkreis für Orte (100 m),
-Tracker zur Weiterleitung an Dawarich und Mindestabstand (30 m).
-Nicht weiterleiten, wenn das Gerät schon per App oder anderer Integration an Dawarich sendet.
-Server, Key und SSL lassen sich später über *⋮ → Neu konfigurieren* ändern.
+Einstellungen → Geräte & Dienste → Companion for Dawarich → *Konfigurieren*:
+
+- **Abfrageintervall** in Minuten (Standard 10, 2–120).
+- **Tracking-Alarm nach** Stunden ohne neuen Punkt (Standard 6) und **Reparatur-Hinweis** an/aus.
+- **Tage mit Besuchen**, die die Besuchs-Sensoren zurückschauen (Standard 7).
+- **Umkreis für Orte** für *Aktueller Ort* (Standard 100 m).
+- **Diese Tracker an Dawarich senden** *(experimentell, standardmäßig aus)* und der **Mindestabstand** zwischen gesendeten Punkten (Standard 30 m). Kein Gerät weiterleiten, das schon per App an Dawarich sendet.
+
+## Wie die Daten aktualisiert werden
+
+- **Im Abfrageintervall:** Statistik, neuester Punkt, Besuche, Fahrten von heute und gestern, Familien-Standorte.
+- **Alle 30 Minuten:** die Punkte der letzten 24 Stunden (schlank) für die Tracking-Qualität.
+- **Stündlich:** Aufenthalte pro Land, Insights, Jahresrückblick, Orte, Fotos.
+- Bei `429` wartet die Integration so lange, wie Dawarich verlangt (`Retry-After`). Endpunkte mit `404` werden bis zum nächsten Neustart nicht mehr abgefragt.
+- Dawarich hat keinen Push-Kanal – alles läuft über Abfragen.
 
 ## Timeline-Karte
 
 ```yaml
 type: custom:dawarich-timeline-card
-days: 7
-show_tracks: true
+title: Mein Tag          # optional
+days: 7                  # 1–14
+show_tracks: true        # Fahrten und km zwischen den Besuchen
+config_entry_id: …       # nur bei mehreren Konten
 ```
 
 Vorgeschlagene Besuche antippen, um sie zu bestätigen oder abzulehnen.
 
-## Hinweise
+## Aktionen
 
-- Genutzt wird nur die dokumentierte Dawarich-API `/api/v1` (Swagger-Spezifikation des Dawarich-Projekts); verbindlich ist diese Spezifikation.
-- **Experimentell:** Familien-Standorte, Fotos und die Weiterleitung von Trackern – Formate dieser Endpunkte sind nur lose dokumentiert. Weiterleitung ist standardmäßig aus; Familie und Fotos schalten sich ab, wenn der Server sie nicht anbietet.
-- Bei `429` hält sich die Integration an `Retry-After`. Standard-Intervall 10 Minuten, stündliche Werte einmal pro Stunde.
-- Mindestversion des Servers: 1.0 (Reparatur-Hinweis bei älteren Servern).
+| Aktion | Was sie tut |
+|---|---|
+| `get_visits` | Besuche in einem Zeitraum (Antwort: id, name, short_name, status, start, end, duration_min, Position, Stadt, Land) |
+| `get_tracks` | Fahrten in einem Zeitraum (Antwort mit `distance_km`, Dauer, Verkehrsmittel, Koordinaten) |
+| `set_visit_status` · `rename_visit` | Besuch bestätigen / ablehnen, Namen geben |
+| `create_place` · `create_note` | Neuer Ort; Notiz an einer Position (Entität, Koordinaten oder neuester Punkt) |
+| `import_history` | Positionen von Trackern/Personen aus dem Home-Assistant-Verlauf an Dawarich senden – füllt Lücken, max. 31 Tage je Aufruf |
+| `sync_zones` | Für jede Home-Assistant-Zone einen Bereich in Dawarich anlegen, falls es dort noch keinen mit dem Namen gibt (passive Zonen ausgenommen) |
+| `refresh` | Sofort aktualisieren, inklusive der stündlichen Daten |
 
-## Fehlersuche und Grenzen
+```yaml
+action: dawarich_companion.import_history
+data:
+  entity_id: [person.ich]
+  start: "2026-10-26 00:00:00"
+  end: "2026-11-20 00:00:00"
+response_variable: result   # positions_found, points_sent
+```
 
-- *Tracking-Qualität* lückenhaft/aus: Tracking-App prüfen (Akku-Optimierung aus, Distanzfilter ≈ 50 m, Zeitfilter ≈ 1 min).
-- Ereignisse entstehen durch Vergleich zweier Abfragen, kommen also im Abfragetakt; nach einem Neustart feuert beim ersten Abruf nichts.
-- Nur Abfragen (Polling), Dawarich hat keinen Push-Kanal.
-- Diagnose herunterladen und an ein Issue hängen – Adresse, Key und Koordinaten sind geschwärzt.
+## Ereignisse
+
+- Ereignis-Entität *Ort*: `arrived` / `left` mit `place`, `full_name`, `source` (Besuch oder Ort).
+- Ereignis-Entität *Land & Stadt*: `country_changed` mit `country`, `country_code`, `previous`, `first_this_year`; `city_changed` mit `city`, `previous`, `country`.
+- Dieselben Ereignisse gibt es auf dem Event-Bus als `dawarich_companion_event` (`kind`, `type` plus obige Felder).
+- Ereignisse entstehen durch den Vergleich zweier Abfragen, kommen also im Abfragetakt und mit Dawarichs eigener Besuchserkennung. Nach einem Neustart feuert beim ersten Abruf nichts. Länder werden über den ISO-Code verglichen, wenn Dawarich ihn liefert.
+
+## Blueprints
+
+| Blueprint | Import |
+|---|---|
+| Tracking ausgefallen – Meldung, wenn so lange wie eingestellt kein Punkt kam, und wenn es wieder läuft | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FThomas-1904%2Fha-dawarich-companion%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdawarich_companion%2Ftracking_stopped.yaml) |
+| Neues Land – Meldung beim Landwechsel, wahlweise nur für Länder, die dieses Jahr neu sind | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FThomas-1904%2Fha-dawarich-companion%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdawarich_companion%2Fnew_country.yaml) |
+| Tagesrückblick – die Orte des Tages als Benachrichtigung | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FThomas-1904%2Fha-dawarich-companion%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdawarich_companion%2Fdaily_summary.yaml) |
+
+## Sprachassistent (Assist)
+
+Die gewünschten Sensoren freigeben (Einstellungen → Sprachassistenten → Freigeben). Mit einem KI-Gesprächsagenten funktionieren dann Fragen wie „Wo bin ich?“ (*Aktueller Ort*), „Wie weit bin ich heute gefahren?“ (*Strecke heute*) oder „Wo war ich am Samstag?“ (Kalender *Besuche*).
+
+## Fehlersuche
+
+- **Tracking-Qualität lückenhaft oder aus:** Tracking-App prüfen – Akku-Optimierung aus, Distanzfilter ≈ 50 m, Zeitfilter ≈ 1 min. Aufenthalte an einem erkannten Besuch zählen nicht als Lücke.
+- **Keine Ortsnamen / Aktueller Ort leer:** Adressauflösung in Dawarich aktivieren; allgemeine Orte (*Unknown*, *Searched Address*) werden ignoriert.
+- **Einrichtung scheitert mit „Verbindung fehlgeschlagen“:** Adresse samt Port prüfen, bei selbst signierten Zertifikaten *SSL-Zertifikat prüfen* abschalten.
+- **Reparatur-Hinweis „Server zu alt“:** Dawarich aktualisieren.
+- **Entitäten nicht verfügbar:** Log und Diagnose (unten) ansehen.
+
+## Diagnose
+
+Einstellungen → Geräte & Dienste → Companion for Dawarich → ⋮ → *Diagnose herunterladen*. Die Datei enthält die Einrichtung, die Dawarich-Version, welche Endpunkte antworten, und kurze Proben jeder Antwort. API-Key, Adresse, Titel, Koordinaten, Anschriften und Ortsnamen sind geschwärzt. Bitte an Fehlermeldungen anhängen.
 
 ## Entfernen
 
-*Einstellungen → Geräte & Dienste → Companion for Dawarich → ⋮ → Löschen*, danach im Marketplace/HACS entfernen. Daten in Dawarich bleiben unberührt.
+Integration unter Einstellungen → Geräte & Dienste löschen, danach im Marketplace / in HACS entfernen (oder `custom_components/dawarich_companion` löschen). Deine Daten in Dawarich bleiben unberührt; über die Integration angelegte Bereiche, Orte oder Notizen bleiben dort erhalten.
 
-## Datenschutz
+## Bekannte Grenzen
 
-Standortverläufe sind personenbezogene Daten. Nur Konten von Personen einbinden, die einverstanden sind.
-Positionen in Attributen landen wie jeder Zustand im Recorder – Entitäten bei Bedarf ausschließen.
+- Getestet mit einer Dawarich-Instanz (1.22, Docker) und einem Konto. Mehrere Konten sollten funktionieren, sind aber ungetestet.
+- **Experimentell:** Familien-Standorte, Fotos und die Weiterleitung von Trackern – diese Endpunkte sind nur lose dokumentiert.
+- Strecke heute und letzte Fahrt brauchen Dawarich-*Tracks*; auf Servern ohne Tracks bleiben sie nicht verfügbar.
+- Dawarich speichert Ländernamen teils in verschiedenen Sprachen („Germany“ / „Deutschland“); *Aktuelles Land* zeigt, was Dawarich liefert.
+- `import_history` reicht nur so weit zurück, wie der Recorder von Home Assistant Daten aufbewahrt.
 
 ## Versionen
 
-Wie Home Assistant: `JAHR.MONAT.PATCH`, z. B. `2026.12.0`. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
+Wie Home Assistant: `JAHR.MONAT.PATCH` (z. B. `2026.12.1`). Alle Änderungen stehen im [Changelog](CHANGELOG.md). Releases baut der Workflow *Publish release*.
 
 ## Pflege
 
-Ein Hobbyprojekt, gepflegt in meiner Freizeit, soweit Zeit und Lust es zulassen.
-Issues und Pull Requests sind willkommen, eine Reaktionszeit oder Support gibt es aber nicht garantiert.
+Ein Hobbyprojekt, gepflegt in meiner Freizeit, soweit Zeit und Lust es zulassen. Issues und Pull Requests sind willkommen, eine Reaktionszeit oder Support gibt es aber nicht garantiert.
 
-Die Integration ist mit KI-Unterstützung entstanden (Claude von Anthropic). Konzept, Anforderungen, Tests und
-Pflege liegen beim Autor Thomas-1904. Änderungen werden geprüft und durch automatisierte Tests abgedeckt;
-ich nutze die Integration täglich mit meinem eigenen Dawarich-Server.
+Die Integration ist mit KI-Unterstützung entstanden (Claude von Anthropic). Konzept, Anforderungen, Tests und Pflege liegen bei Thomas-1904. Änderungen werden geprüft und durch automatisierte Tests abgedeckt; die Integration läuft täglich mit meinem eigenen Dawarich-Server.
 
 ## Lizenz
 
-MIT – siehe [LICENSE](LICENSE). Dawarich ist ein eigenständiges Projekt mit eigener Lizenz (AGPL-3.0).
-Icon und Logo sind ein eigenes Design für diese Integration und nicht das Dawarich-Logo.
+MIT – siehe [LICENSE](LICENSE). Dawarich ist ein eigenständiges Projekt mit eigener Lizenz (AGPL-3.0). Icon und Logo sind ein eigenes Design für diese Integration.

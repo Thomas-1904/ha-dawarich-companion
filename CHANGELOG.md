@@ -4,6 +4,16 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+### Changed
+- *Tracking quality* ignores gaps while you stayed at a detected visit (a phone that does not move sends few points on purpose) and no longer rates days with few points as patchy.
+- Country changes are compared by ISO code – mixed languages in Dawarich ("Germany" / "Deutschland") no longer cause false *country_changed* events. The event carries `country_code`.
+- Blueprint *New country* uses the event entity and can notify only for countries not visited this year.
+- README in English and German reorganised with contents, entity table, update schedule, troubleshooting and limitations.
+
+### Fixed
+- Diagnostics redact the entry title (contains the e-mail), `lonlat`, addresses and place names.
+- *Top country this year* and *first_this_year* also read the ISO code Dawarich 1.22 delivers (`iso_a2`).
+
 ## 2026.12.1 – 2026-12-10
 
 ### Fixed
