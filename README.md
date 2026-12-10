@@ -172,6 +172,7 @@ Positions in sensor attributes are stored by the Home Assistant recorder like an
 ## Versioning
 
 Releases follow Home Assistant's scheme `YEAR.MONTH.PATCH` (e.g. `2026.12.0`). All changes are listed in the [changelog](CHANGELOG.md).
+Releases are published by the *Publish release* workflow (see `.github/workflows/publish.yml`).
 
 ## Maintenance
 
