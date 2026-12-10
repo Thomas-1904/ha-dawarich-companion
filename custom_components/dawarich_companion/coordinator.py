@@ -339,9 +339,19 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         cached = self._years.get(year)
         if cached and now - cached[0] < ttl:
             return cached[1]
-        digest = await self._optional("digest", self.client.digest(year))
-        residency = await self._optional("residency", self.client.residency(year))
-        insights = await self._optional("insights", self.client.insights(year))
+        # Call directly: a 404 for one year (e.g. no digest generated yet) must not
+        # switch the endpoint off for the hourly refresh of the current year.
+        current = year == local_now.year
+        fetched: dict[str, Any] = {}
+        for key, call in (("digest", self.client.digest), ("residency", self.client.residency), ("insights", self.client.insights)):
+            try:
+                fetched[key] = await call(year)
+            except DawarichRateLimited:
+                raise
+            except DawarichError as err:
+                _LOGGER.debug("Year review %s: %s for %s failed: %s", year, key, year, err)
+                fetched[key] = self._slow.get(key) if current else None
+        digest, residency, insights = fetched["digest"], fetched["residency"], fetched["insights"]
         stats = self.data.stats if self.data else None
         until = local_now.date().isoformat() if year == local_now.year else None
         review = year_review(year, stats, digest, residency, insights, self.hass.config.language or "en", until)
