@@ -23,7 +23,7 @@ async def async_setup_entry(
 ) -> None:
     """Set up binary sensors."""
     coordinator = entry.runtime_data
-    async_add_entities([TrackingActiveSensor(coordinator), ServerSensor(coordinator)])
+    async_add_entities([TrackingActiveSensor(coordinator), ServerSensor(coordinator), OnTripSensor(coordinator)])
 
 
 class TrackingActiveSensor(DawarichEntity, BinarySensorEntity):
@@ -70,3 +70,28 @@ class ServerSensor(DawarichEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool:
         return self.coordinator.last_update_success
+
+
+def _jsonable(d: dict[str, Any], skip: tuple[str, ...] = ()) -> dict[str, Any]:
+    return {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in d.items() if k not in skip}
+
+
+class OnTripSensor(DawarichEntity, BinarySensorEntity):
+    """On while you are more than the trip distance away from home."""
+
+    _unrecorded_attributes = frozenset({"countries", "cities", "last_trip"})
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "on_trip")
+
+    @property
+    def is_on(self) -> bool:
+        return self.coordinator.data.trip is not None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        trip = self.coordinator.data.trip
+        if trip is not None:
+            return _jsonable(trip)
+        trips = self.coordinator.data.trips
+        return {"last_trip": _jsonable(trips[-1], ("countries", "cities"))} if trips else None

@@ -1,0 +1,213 @@
+"""Setup tests with a fake Dawarich server: entities, stationary, trips, zones, statistics, Assist."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from pathlib import Path
+from typing import Any
+from unittest.mock import patch
+
+import pytest
+import yaml
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from homeassistant.const import CONF_API_KEY, CONF_URL
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er, intent
+from homeassistant.util import dt as dt_util
+
+from custom_components.dawarich_companion.const import (
+    CONF_AUTO_CONFIRM_ZONES,
+    CONF_PRESENCE_ENTITY,
+    DOMAIN,
+)
+
+HOME = (51.09, 6.88)
+EGYPT = (26.99756, 33.89915)
+ROOT = Path(__file__).parents[1]
+
+
+def _point(when, lat, lon, city, cc) -> dict[str, Any]:
+    return {
+        "timestamp": int(when.timestamp()),
+        "latitude": str(lat),
+        "longitude": str(lon),
+        "city": city,
+        "country_name": "Egypt" if cc == "EG" else "Germany",
+        "geodata": {"properties": {"countrycode": cc}},
+    }
+
+
+class FakeClient:
+    """Answers like Dawarich 1.22 for the endpoints the coordinator uses."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        now = dt_util.utcnow()
+        self.server_version = "1.22.0"
+        self.now = now
+        self.newest = _point(now - timedelta(hours=7), *EGYPT, "Makadi Bay", "EG")
+        self.updates: list[tuple[int, dict[str, Any]]] = []
+        self.history = [
+            self.newest,
+            _point(now - timedelta(days=2), 27.25, 33.81, "Hurghada", "EG"),
+            _point(now - timedelta(days=4), 50.05, 8.57, "Frankfurt", "DE"),
+            _point(now - timedelta(days=4, hours=3), HOME[0] + 0.01, HOME[1], "Monheim", "DE"),
+        ]
+
+    async def stats(self):
+        return {"totalDistanceKm": 9000, "yearlyStats": [
+            {"year": self.now.year, "totalDistanceKm": 4200, "totalCountriesVisited": 2, "totalCitiesVisited": 5},
+            {"year": self.now.year - 1, "totalDistanceKm": 3000},
+        ]}
+
+    async def latest_point(self, since, until):
+        return self.newest
+
+    async def visits(self, start, end):
+        return [{
+            "id": 7, "status": "suggested", "started_at": (self.now - timedelta(days=1)).isoformat(),
+            "ended_at": (self.now - timedelta(days=1, hours=-2)).isoformat(), "name": "Unknown",
+            "place": {"id": 3, "name": "Unknown", "latitude": 51.2, "longitude": 6.9},
+        }]
+
+    async def update_visit(self, visit_id, **fields):
+        self.updates.append((visit_id, fields))
+        return {}
+
+    async def family_locations(self):
+        return []
+
+    async def tracks(self, start, end, per_page=100):
+        return {"type": "FeatureCollection", "features": []}
+
+    async def points_window(self, start, end, per_page=2000, page=1):
+        return self.history if page == 1 else []
+
+    async def residency(self, year):
+        return {"countries": [{"country_name": "Germany", "iso_a2": "DE", "days": 300}]}
+
+    async def insights(self, year):
+        return {"year": year, "activityHeatmap": {"dailyData": {f"{year}-01-01": 5000, f"{year}-01-02": 2500}}}
+
+    async def digest(self, year):
+        return {"travelPatterns": {"activityBreakdown": {"driving": {"duration": 3600}, "walking": {"duration": 7200}}}}
+
+    async def places(self, filter_="all"):
+        return []
+
+    async def photos(self, start, end):
+        return []
+
+
+@pytest.fixture
+def fake():
+    client = FakeClient()
+    with patch("custom_components.dawarich_companion.DawarichClient", return_value=client):
+        yield client
+
+
+async def _setup(hass: HomeAssistant, options: dict[str, Any]) -> MockConfigEntry:
+    hass.config.latitude, hass.config.longitude = HOME
+    hass.states.async_set("zone.work", "0", {"latitude": 51.2, "longitude": 6.9, "radius": 300, "friendly_name": "Work"})
+    hass.states.async_set("device_tracker.phone", "not_home", {"latitude": EGYPT[0] + 0.0003, "longitude": EGYPT[1], "gps_accuracy": 10})
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Dawarich (test)", data={CONF_URL: "https://d.example", CONF_API_KEY: "k"}, options=options
+    )
+    entry.add_to_hass(hass)
+    hass.config.components.add("recorder")
+    with patch("homeassistant.components.recorder.statistics.async_add_external_statistics") as stats:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    entry.stats_mock = stats  # type: ignore[attr-defined]
+    return entry
+
+
+def _state(hass: HomeAssistant, entry: MockConfigEntry, domain: str, key: str):
+    entity_id = er.async_get(hass).async_get_entity_id(domain, DOMAIN, f"{entry.entry_id}_{key}")
+    assert entity_id, f"{domain} {key} missing"
+    return hass.states.get(entity_id)
+
+
+async def test_setup_stationary_trip_zones_statistics(hass: HomeAssistant, fake: FakeClient) -> None:
+    entry = await _setup(hass, {CONF_PRESENCE_ENTITY: "device_tracker.phone", CONF_AUTO_CONFIRM_ZONES: True})
+
+    # 7 h without a point, but the phone is still at the last point: standing still, not "off".
+    assert _state(hass, entry, "binary_sensor", "tracking_active").state == "on"
+    assert _state(hass, entry, "binary_sensor", "tracking_active").attributes["stationary_source"] == "entity"
+    assert _state(hass, entry, "sensor", "tracking_quality").state == "stationary"
+
+    trip = _state(hass, entry, "binary_sensor", "on_trip")
+    assert trip.state == "on"
+    assert trip.attributes["destination"] == "Makadi Bay" and trip.attributes["country_code"] == "EG"
+    assert trip.attributes["start_known"] is True and trip.attributes["days"] >= 4
+    assert [c["code"] for c in trip.attributes["countries"]] == ["DE", "EG"]
+    assert _state(hass, entry, "calendar", "trips").attributes["message"].endswith("Makadi Bay")
+
+    # Suggested visit inside zone.work: confirmed and named after the zone.
+    assert fake.updates == [(7, {"status": "confirmed", "name": "Work"})]
+
+    assert float(_state(hass, entry, "sensor", "co2_this_year").state) == 7.5
+    assert _state(hass, entry, "sensor", "upload_delay").state == "unknown"
+
+    # Distance of every year as external statistics, cumulative sum.
+    entry.stats_mock.assert_called_once()
+    _, metadata, rows = entry.stats_mock.call_args.args
+    assert metadata["statistic_id"].startswith(f"{DOMAIN}:distance_") and metadata["unit_of_measurement"] == "km"
+    assert len(rows) == 4 and rows[-1]["sum"] == 15.0
+
+    # A new point shows up 20 minutes after it was recorded: upload delay.
+    coordinator = entry.runtime_data
+    fake.newest = fake.history[0] = _point(dt_util.utcnow() - timedelta(minutes=20), *EGYPT, "Makadi Bay", "EG")
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert 19 <= float(_state(hass, entry, "sensor", "upload_delay").state) <= 21
+
+    # Back home: the trip ends, is stored and fires trip_ended.
+    fake.newest = _point(dt_util.utcnow(), HOME[0], HOME[1], "Monheim", "DE")
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert _state(hass, entry, "binary_sensor", "on_trip").state == "off"
+    assert _state(hass, entry, "event", "region").attributes["event_type"] == "trip_ended"
+    assert coordinator.data.trips and coordinator.data.trips[-1]["destination"] == "Makadi Bay"
+
+
+async def test_tracking_off_when_phone_moved_on(hass: HomeAssistant, fake: FakeClient) -> None:
+    entry = await _setup(hass, {CONF_PRESENCE_ENTITY: "device_tracker.phone"})
+    hass.states.async_set("device_tracker.phone", "not_home", {"latitude": 30.0, "longitude": 31.0})
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert _state(hass, entry, "binary_sensor", "tracking_active").state == "off"
+    assert _state(hass, entry, "sensor", "tracking_quality").state == "off"
+    assert fake.updates == []  # auto confirm is off by default
+
+
+async def test_intents_and_sentences(hass: HomeAssistant, fake: FakeClient) -> None:
+    from hassil import Intents, recognize  # noqa: PLC0415
+
+    from custom_components.dawarich_companion.intent import async_setup_intents  # noqa: PLC0415
+
+    await _setup(hass, {CONF_PRESENCE_ENTITY: "device_tracker.phone"})
+    await async_setup_intents(hass)
+
+    samples = {
+        "de": {"wo bin ich gerade": "DawarichWhereAmI", "wie viele kilometer bin ich diese woche gefahren": "DawarichDistance",
+               "wo war ich gestern": "DawarichWhereWas", "wo war ich am samstag": "DawarichWhereWas",
+               "wie lange bin ich schon unterwegs": "DawarichTrip", "wie weit bin ich heute gefahren": "DawarichDistance"},
+        "en": {"where am I": "DawarichWhereAmI", "how far did I drive this year": "DawarichDistance",
+               "where was I on monday": "DawarichWhereWas", "how long have I been away": "DawarichTrip"},
+    }
+    for lang, cases in samples.items():
+        intents = Intents.from_dict(yaml.safe_load((ROOT / "custom_sentences" / lang / "dawarich_companion.yaml").read_text()))
+        for text, expected in cases.items():
+            result = recognize(text, intents)
+            assert result is not None and result.intent.name == expected, (lang, text)
+
+    hass.config.language = "de"
+    resp = await intent.async_handle(hass, "test", "DawarichWhereAmI", {}, language="de")
+    assert "Makadi Bay" in resp.speech["plain"]["speech"] and "Tagen unterwegs" in resp.speech["plain"]["speech"]
+    resp = await intent.async_handle(hass, "test", "DawarichDistance", {"period": {"value": "year"}}, language="de")
+    assert "4.200 Kilometer" in resp.speech["plain"]["speech"]
+    resp = await intent.async_handle(hass, "test", "DawarichTrip", {}, language="en")
+    assert "kilometres from home" in resp.speech["plain"]["speech"] and "Egypt" in resp.speech["plain"]["speech"]
+    resp = await intent.async_handle(hass, "test", "DawarichWhereWas", {"day": {"value": "yesterday"}}, language="de")
+    assert resp.speech["plain"]["speech"].startswith("Gestern warst du bei") or "keine Besuche" in resp.speech["plain"]["speech"]

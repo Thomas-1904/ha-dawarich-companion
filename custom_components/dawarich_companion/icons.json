@@ -86,6 +86,12 @@
       },
       "on_this_day": {
         "default": "mdi:calendar-clock"
+      },
+      "upload_delay": {
+        "default": "mdi:cloud-upload-outline"
+      },
+      "co2_this_year": {
+        "default": "mdi:molecule-co2"
       }
     },
     "binary_sensor": {
@@ -97,11 +103,20 @@
       },
       "server": {
         "default": "mdi:server-network"
+      },
+      "on_trip": {
+        "default": "mdi:home-outline",
+        "state": {
+          "on": "mdi:bag-suitcase"
+        }
       }
     },
     "calendar": {
       "visits": {
         "default": "mdi:calendar-account"
+      },
+      "trips": {
+        "default": "mdi:bag-suitcase-outline"
       }
     },
     "image": {
@@ -122,7 +137,15 @@
         "default": "mdi:map-marker-check"
       },
       "region": {
-        "default": "mdi:earth-arrow-right"
+        "default": "mdi:earth-arrow-right",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "trip_started": "mdi:airplane-takeoff",
+              "trip_ended": "mdi:airplane-landing"
+            }
+          }
+        }
       }
     }
   },

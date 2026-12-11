@@ -1,0 +1,65 @@
+# Companion for Dawarich – Sätze für Assist.
+# Kopieren nach <config>/custom_sentences/de/dawarich_companion.yaml und Home Assistant neu laden.
+language: de
+intents:
+  DawarichWhereAmI:
+    data:
+      - sentences:
+          - "wo bin ich [gerade|jetzt]"
+          - "wo befinde ich mich [gerade|jetzt]"
+  DawarichDistance:
+    data:
+      - sentences:
+          - "wie [viele] (kilometer|km|weit) bin ich {period} (gefahren|gelaufen|unterwegs gewesen|gereist)"
+          - "wie viel strecke habe ich {period} [zurückgelegt|gemacht]"
+          - "wie [viele] (kilometer|km) habe ich {period} [zurückgelegt|gemacht]"
+      - sentences:
+          - "wie weit bin ich [heute] (gefahren|gelaufen|gekommen)"
+          - "wie viele kilometer [habe ich] heute"
+        slots:
+          period: today
+  DawarichWhereWas:
+    data:
+      - sentences:
+          - "wo war ich {day}"
+          - "wo bin ich {day} gewesen"
+          - "welche orte habe ich {day} besucht"
+  DawarichTrip:
+    data:
+      - sentences:
+          - "wie lange bin ich schon (unterwegs|auf reisen|im urlaub|weg)"
+          - "wie weit bin ich von zu hause [weg|entfernt]"
+          - "(erzähl mir|was weißt du) [etwas] von meiner reise"
+lists:
+  period:
+    values:
+      - in: "heute"
+        out: today
+      - in: "gestern"
+        out: yesterday
+      - in: "(diese woche|in den letzten sieben tagen|in den letzten 7 tagen)"
+        out: week
+      - in: "(diesen monat|in diesem monat)"
+        out: month
+      - in: "(dieses jahr|in diesem jahr)"
+        out: year
+  day:
+    values:
+      - in: "heute"
+        out: today
+      - in: "gestern"
+        out: yesterday
+      - in: "[am] montag"
+        out: monday
+      - in: "[am] dienstag"
+        out: tuesday
+      - in: "[am] mittwoch"
+        out: wednesday
+      - in: "[am] donnerstag"
+        out: thursday
+      - in: "[am] freitag"
+        out: friday
+      - in: "[am] samstag"
+        out: saturday
+      - in: "[am] sonntag"
+        out: sunday

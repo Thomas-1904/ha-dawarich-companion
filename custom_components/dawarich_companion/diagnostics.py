@@ -46,7 +46,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Dawaric
         "insights": await _sample(client.insights(dt_util.now().year)),
         "family_locations": await _sample(client.family_locations()),
         "photos_1d": await _sample(client.photos(now - timedelta(days=1), now)),
-        "points_slim_1h": await _sample(client.points_window(now - timedelta(hours=1), now, per_page=2)),
+        "points_1h": await _sample(client.points_window(now - timedelta(hours=1), now, per_page=2)),
         "areas": await _sample(client.areas()),
     }
     fwd = coordinator.forwarder
@@ -59,6 +59,12 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Dawaric
             "tracking_quality": data.quality if data else None,
             "current_place_source": (data.place or {}).get("source") if data else None,
             "tracks_today": len(data.tracks) if data else None,
+            "stationary": data.stationary if data else None,
+            "upload_delay_min": (data.upload_delay or {}).get("minutes") if data else None,
+            "trip": {"active": data.trip is not None, "days": (data.trip or {}).get("days"),
+                     "start_known": (data.trip or {}).get("start_known")} if data else None,
+            "trips_stored": len(data.trips) if data else None,
+            "co2": data.co2 if data else None,
             "visits_normalized": [visit_to_json(v) for v in (data.visits if data else [])][:5],
             "raw": raw,
         },

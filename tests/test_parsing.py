@@ -268,3 +268,42 @@ def test_tracking_quality_stationary():
     assert parsing.tracking_quality([_t(1)], now, 6, stationary=True)["quality"] == "stationary"
     dense = [now - parsing.timedelta(minutes=15 * i) for i in range(96)]
     assert parsing.tracking_quality(dense, now, 6, stationary=True)["quality"] == "good"
+
+
+def test_trip_summary():
+    home = (51.09, 6.88)
+    pts = [
+        {"timestamp": _t(1), "latitude": 50.0, "longitude": 8.0, "city": "Frankfurt", "country_code": "DE"},
+        {"timestamp": _t(5), "latitude": 26.9975, "longitude": 33.8991, "city": "Makadi Bay", "country_code": "EG"},
+        {"timestamp": _t(9), "latitude": 27.25, "longitude": 33.81, "city": "Hurghada", "country_code": "EG"},
+    ]
+    t = parsing.trip_summary(pts, home, _t(0), _t(12), "de")
+    assert t["destination"] == "Makadi Bay" and t["country"] == "Ägypten" and t["flag"] == "🇪🇬"
+    assert [c["code"] for c in t["countries"]] == ["DE", "EG"] and t["cities"] == ["Frankfurt", "Makadi Bay", "Hurghada"]
+    assert t["days"] == 1 and t["farthest_km"] > 3000 and 2900 < t["km_from_home"] < t["farthest_km"]
+    j = parsing.trip_to_json(t)
+    assert isinstance(j["start"], str) and parsing.trip_from_json(j)["start"] == _t(0)
+    desc = list(reversed([{"timestamp": _t(0), "latitude": 51.09, "longitude": 6.9}] + pts))
+    assert parsing.trip_start(desc, home, 100) == (_t(1), True)
+    assert parsing.trip_start(desc[:2], home, 100) == (_t(5), False)
+    assert parsing.trip_start([], home, 100) == (None, False)
+
+
+def test_co2_estimate():
+    est = parsing.co2_estimate({"driving": 3600, "walking": 7200, "flying": {"duration": 3600}, "unknown": 99})
+    assert est["by_mode"]["driving"] == {"km": 45, "kg": 7.5}
+    assert est["by_mode"]["walking"]["kg"] == 0 and "unknown" not in est["by_mode"]
+    assert est["total_kg"] == round(7.47 + 128.4, 1)
+    assert parsing.co2_estimate({}) is None and parsing.co2_estimate({"stationary": 500}) is None
+
+
+def test_zone_for_and_statistics():
+    zones = [{"name": "Home", "latitude": 51.0, "longitude": 7.0, "radius": 100},
+             {"name": "Town", "latitude": 51.0, "longitude": 7.0, "radius": 5000}]
+    assert parsing.zone_for(51.0003, 7.0, zones)["name"] == "Home"
+    assert parsing.zone_for(51.01, 7.0, zones)["name"] == "Town"
+    assert parsing.zone_for(52.0, 7.0, zones) is None and parsing.zone_for(None, 7.0, zones) is None
+    rows = parsing.distance_statistics({"2026-01-02": 3.5, "2026-01-01": 10, "bad": 1}, parsing.timezone(parsing.timedelta(hours=1)))
+    assert [r["sum"] for r in rows] == [10, 13.5] and rows[0]["start"].isoformat() == "2025-12-31T23:00:00+00:00"
+    india = parsing.distance_statistics({"2026-01-01": 1}, parsing.timezone(parsing.timedelta(hours=5, minutes=30)))
+    assert india[0]["start"].minute == 0

@@ -1,0 +1,63 @@
+# Companion for Dawarich – sentences for Assist.
+# Copy to <config>/custom_sentences/en/dawarich_companion.yaml and reload Home Assistant.
+language: en
+intents:
+  DawarichWhereAmI:
+    data:
+      - sentences:
+          - "where am I [right now|now]"
+          - "what is my (location|current place)"
+  DawarichDistance:
+    data:
+      - sentences:
+          - "how (far|many kilometers|many kilometres|many km) did I (drive|walk|go|travel) {period}"
+          - "how much distance did I (cover|do) {period}"
+      - sentences:
+          - "how far did I (drive|walk|go|travel)"
+        slots:
+          period: today
+  DawarichWhereWas:
+    data:
+      - sentences:
+          - "where was I {day}"
+          - "where did I go {day}"
+          - "which places did I visit {day}"
+  DawarichTrip:
+    data:
+      - sentences:
+          - "how long have I been (away|travelling|traveling|on holiday|on vacation)"
+          - "how far am I from home"
+          - "tell me about my trip"
+lists:
+  period:
+    values:
+      - in: "today"
+        out: today
+      - in: "yesterday"
+        out: yesterday
+      - in: "(this week|in the last seven days|in the last 7 days)"
+        out: week
+      - in: "this month"
+        out: month
+      - in: "this year"
+        out: year
+  day:
+    values:
+      - in: "today"
+        out: today
+      - in: "yesterday"
+        out: yesterday
+      - in: "[on] monday"
+        out: monday
+      - in: "[on] tuesday"
+        out: tuesday
+      - in: "[on] wednesday"
+        out: wednesday
+      - in: "[on] thursday"
+        out: thursday
+      - in: "[on] friday"
+        out: friday
+      - in: "[on] saturday"
+        out: saturday
+      - in: "[on] sunday"
+        out: sunday

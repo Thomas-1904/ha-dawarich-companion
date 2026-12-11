@@ -24,7 +24,7 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: DawarichConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     """Set up the visits calendar."""
-    async_add_entities([VisitsCalendar(entry.runtime_data)])
+    async_add_entities([VisitsCalendar(entry.runtime_data), TripsCalendar(entry.runtime_data)])
 
 
 def _event(visit: dict) -> CalendarEvent:
@@ -65,3 +65,42 @@ class VisitsCalendar(DawarichEntity, CalendarEntity):
             _LOGGER.warning("Could not load Dawarich visits: %s", err)
             return []
         return [_event(v) for v in normalize_visits(raw) if v["status"] != "declined"]
+
+
+def _trip_event(trip: dict, now: datetime) -> CalendarEvent | None:
+    start = trip.get("start")
+    if start is None:
+        return None
+    end = trip.get("end") or now
+    places = ", ".join(c["country"] for c in trip.get("countries") or [] if c.get("country"))
+    summary = " ".join(p for p in (trip.get("flag"), trip.get("destination") or trip.get("country")) if p) or "Trip"
+    return CalendarEvent(
+        start=dt_util.as_local(start),
+        end=dt_util.as_local(end if end > start else start + timedelta(minutes=1)),
+        summary=summary,
+        description=places or None,
+        location=trip.get("country"),
+        uid=f"trip-{start.isoformat()}",
+    )
+
+
+class TripsCalendar(DawarichEntity, CalendarEntity):
+    """Trips away from home (the one in progress and every finished one since installation)."""
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "trips")
+
+    def _events(self) -> list[CalendarEvent]:
+        now = dt_util.utcnow()
+        trips = list(self.coordinator.data.trips)
+        if self.coordinator.data.trip is not None:
+            trips.append(self.coordinator.data.trip)
+        return [e for e in (_trip_event(t, now) for t in trips) if e]
+
+    @property
+    def event(self) -> CalendarEvent | None:
+        events = self._events()
+        return events[-1] if events else None
+
+    async def async_get_events(self, hass: HomeAssistant, start_date: datetime, end_date: datetime) -> list[CalendarEvent]:
+        return [e for e in self._events() if e.start_datetime_local < end_date and e.end_datetime_local > start_date]

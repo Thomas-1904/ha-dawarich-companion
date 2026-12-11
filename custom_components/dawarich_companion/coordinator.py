@@ -11,6 +11,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -29,6 +30,12 @@ from .const import (
     CONF_PLACE_RADIUS,
     CONF_PRESENCE_ENTITY,
     CONF_VISIT_DAYS,
+    CONF_AUTO_CONFIRM_ZONES,
+    CONF_IMPORT_STATISTICS,
+    CONF_TRIP_DISTANCE,
+    DEFAULT_AUTO_CONFIRM_ZONES,
+    DEFAULT_IMPORT_STATISTICS,
+    DEFAULT_TRIP_DISTANCE,
     DEFAULT_PLACE_RADIUS,
     STATIONARY_MIN_RADIUS,
     DEFAULT_REPAIR_ON_STALE,
@@ -41,6 +48,15 @@ from .const import (
 from .countries import country_name, flag
 from .parsing import (
     as_float,
+    co2_estimate,
+    daily_distance,
+    distance_m,
+    distance_statistics,
+    trip_from_json,
+    trip_start,
+    trip_summary,
+    trip_to_json,
+    zone_for,
     all_time_records,
     current_place,
     on_this_day,
@@ -62,6 +78,12 @@ _LOGGER = logging.getLogger(__name__)
 
 SLOW_INTERVAL = timedelta(hours=1)
 QUALITY_INTERVAL = timedelta(minutes=30)
+TRIP_INTERVAL = timedelta(hours=1)
+TRIP_SEARCH_DAYS = 120
+TRIP_SEARCH_PAGES = 5
+TRIP_PAGE_SIZE = 2000
+MAX_TRIPS_STORED = 300
+STORE_VERSION = 1
 MIN_SERVER_VERSION = (1, 0)
 
 
@@ -81,6 +103,10 @@ class DawarichData:
     tracks: list[dict[str, Any]] = field(default_factory=list)
     quality: dict[str, Any] | None = None
     stationary: dict[str, Any] | None = None
+    upload_delay: dict[str, Any] | None = None
+    trip: dict[str, Any] | None = None
+    trips: list[dict[str, Any]] = field(default_factory=list)
+    co2: dict[str, Any] | None = None
     place: dict[str, Any] | None = None
     events: list[tuple[str, str, dict[str, Any]]] = field(default_factory=list)
     language: str = "en"
@@ -118,6 +144,24 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         self._otd: list[dict[str, Any]] | None = None
         self._otd_day: Any = None
         self._years: dict[int, tuple[datetime, dict[str, Any]]] = {}
+        self._newest_seen: datetime | None = None
+        self._upload_delay: dict[str, Any] | None = None
+        self._trip: dict[str, Any] | None = None
+        self._trip_at: datetime | None = None
+        self._trips: list[dict[str, Any]] = []
+        self._pending_events: list[tuple[str, str, dict[str, Any]]] = []
+        self._confirm_tried: set[Any] = set()
+        self._stats_day: Any = None
+        self._store: Store[dict[str, Any]] = Store(hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}")
+
+    async def async_load_store(self) -> None:
+        """Load finished trips saved by an earlier run."""
+        stored = await self._store.async_load() or {}
+        self._trips = [trip_from_json(t) for t in stored.get("trips", []) if isinstance(t, dict)]
+
+    async def _async_save_trips(self) -> None:
+        self._trips = self._trips[-MAX_TRIPS_STORED:]
+        await self._store.async_save({"trips": [trip_to_json(t) for t in self._trips]})
 
     async def _optional(self, key: str, coro: Any) -> Any:
         """Run an optional endpoint; remember 404s so we stop asking."""
@@ -193,6 +237,25 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         times = list(self._times)
         if last_point and (not times or last_point["timestamp"] > times[-1]):
             times.append(last_point["timestamp"])
+        if last_point:
+            newest = last_point["timestamp"]
+            if self._newest_seen is not None and newest > self._newest_seen:
+                # The newest point first showed up now: how long did it take to reach Dawarich?
+                self._upload_delay = {
+                    "minutes": max(0, round((now - newest).total_seconds() / 60)),
+                    "point": newest,
+                    "measured": now,
+                }
+            if self._newest_seen is None or newest > self._newest_seen:
+                self._newest_seen = newest
+        try:
+            await self._update_trip(last_point, now)
+        except DawarichRateLimited as err:
+            _LOGGER.debug("Trip detection postponed: %s", err)
+        except DawarichError as err:
+            _LOGGER.debug("Trip detection failed: %s", err)
+        if opts.get(CONF_AUTO_CONFIRM_ZONES, DEFAULT_AUTO_CONFIRM_ZONES):
+            await self._auto_confirm(visits)
         stale_hours = opts.get(CONF_STALE_HOURS, DEFAULT_STALE_HOURS)
         stationary = stationary_check(
             last_point,
@@ -214,6 +277,10 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
             places=places if isinstance(places, list) else None,
             photos=normalize_photos(photos) if photos is not None else None,
             stationary=stationary,
+            upload_delay=self._upload_delay,
+            trip=dict(self._trip["summary"], start_known=self._trip["start_known"]) if self._trip else None,
+            trips=list(self._trips),
+            co2=co2_estimate(((self._slow.get("digest") or {}).get("travelPatterns") or {}).get("activityBreakdown")),
             tracks=normalize_tracks(tracks_raw) if tracks_raw is not None else [],
             quality=(
                 tracking_quality(
@@ -240,8 +307,18 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         )
         self._update_repair(data, now)
         self._check_version(data.server_version)
-        data.events = self._detect_events(self._prev, data)
+        data.events = self._detect_events(self._prev, data) + self._pending_events
+        self._pending_events = []
         self._prev = data
+        if (
+            opts.get(CONF_IMPORT_STATISTICS, DEFAULT_IMPORT_STATISTICS)
+            and self._stats_day != local_now.date()
+            and "recorder" in self.hass.config.components
+        ):
+            self._stats_day = local_now.date()
+            self.config_entry.async_create_background_task(
+                self.hass, self._async_import_statistics(stats), f"{DOMAIN} statistics import"
+            )
         for key, event_type, attrs in data.events:
             self.hass.bus.async_fire(
                 EVENT_COMPANION,
@@ -300,6 +377,105 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+
+    async def _update_trip(self, last_point: dict[str, Any] | None, now: datetime) -> None:
+        """Start, refresh or end the trip in progress (more than trip distance from home)."""
+        if not last_point or last_point.get("latitude") is None:
+            return
+        home = (self.hass.config.latitude, self.hass.config.longitude)
+        limit = float(self.config_entry.options.get(CONF_TRIP_DISTANCE, DEFAULT_TRIP_DISTANCE))
+        language = self.hass.config.language or "en"
+        away = distance_m(home[0], home[1], last_point["latitude"], last_point["longitude"]) / 1000 > limit
+        if not away:
+            if self._trip is not None:
+                ended = dict(self._trip["summary"], end=last_point["timestamp"], start_known=self._trip["start_known"])
+                self._trips.append(ended)
+                self._trip = None
+                await self._async_save_trips()
+                self._pending_events.append(("region", "trip_ended", _trip_event(ended)))
+            return
+        if self._trip is not None and self._trip_at and now - self._trip_at < TRIP_INTERVAL:
+            return
+        if self._trip is None:
+            # Walk back through the points until the last one near home: that is where the trip began.
+            collected: list[dict[str, Any]] = []
+            start, found = None, False
+            for page in range(1, TRIP_SEARCH_PAGES + 1):
+                raw = await self.client.points_window(now - timedelta(days=TRIP_SEARCH_DAYS), now, TRIP_PAGE_SIZE, page)
+                batch = [p for p in (normalize_point(r) for r in _items(raw)) if p]
+                collected.extend(batch)
+                start, found = trip_start(collected, home, limit)
+                if found or len(batch) < TRIP_PAGE_SIZE:
+                    break
+            points = [p for p in collected if start is None or p["timestamp"] >= start]
+            self._trip = {"start": start, "start_known": found, "summary": trip_summary(points, home, start, now, language)}
+            if self.data is not None:  # not on the first refresh after a restart
+                self._pending_events.append(("region", "trip_started", _trip_event(self._trip["summary"])))
+        else:
+            start = self._trip["start"] or now - timedelta(days=TRIP_SEARCH_DAYS)
+            raw = await self.client.points_window(start, now, 10000)
+            points = [p for p in (normalize_point(r) for r in _items(raw)) if p]
+            self._trip["summary"] = trip_summary(points, home, self._trip["start"], now, language)
+        self._trip_at = now
+
+    async def _auto_confirm(self, visits: list[dict[str, Any]]) -> None:
+        """Confirm suggested visits inside a Home Assistant zone and name them after it."""
+        zones = []
+        for state in self.hass.states.async_all("zone"):
+            lat, lon = as_float(state.attributes.get("latitude")), as_float(state.attributes.get("longitude"))
+            if lat is None or lon is None or state.attributes.get("passive"):
+                continue
+            zones.append({"name": state.name, "latitude": lat, "longitude": lon,
+                          "radius": as_float(state.attributes.get("radius")) or 100})
+        for v in visits:
+            if v["status"] != "suggested" or v.get("id") is None or v["id"] in self._confirm_tried:
+                continue
+            zone = zone_for(v.get("latitude"), v.get("longitude"), zones)
+            if zone is None:
+                continue
+            self._confirm_tried.add(v["id"])
+            try:
+                await self.client.update_visit(v["id"], status="confirmed", name=zone["name"])
+            except DawarichError as err:
+                _LOGGER.debug("Could not confirm visit %s: %s", v["id"], err)
+                continue
+            v.update(status="confirmed", name=zone["name"], short_name=zone["name"])
+
+    async def _async_import_statistics(self, stats: Any) -> None:
+        """Daily distance of every year as Home Assistant long-term statistics (external)."""
+        from homeassistant.components.recorder.statistics import async_add_external_statistics  # noqa: PLC0415
+
+        days: dict[str, float] = {}
+        today = dt_util.now().date().isoformat()
+        for item in years_summary(stats if isinstance(stats, dict) else None):
+            if item["km"] <= 0:
+                continue
+            try:
+                raw = await self.client.insights(item["year"])
+            except DawarichError as err:
+                _LOGGER.debug("Statistics: insights for %s failed: %s", item["year"], err)
+                continue
+            days.update(daily_distance(raw if isinstance(raw, dict) else None, today)["days"])
+        rows = distance_statistics(days, dt_util.get_default_time_zone())
+        if not rows:
+            return
+        object_id = "distance_" + "".join(c if c.isalnum() else "_" for c in self.config_entry.entry_id.lower())
+        metadata: dict[str, Any] = {
+            "has_sum": True,
+            "name": "Dawarich distance",
+            "source": DOMAIN,
+            "statistic_id": f"{DOMAIN}:{object_id}",
+            "unit_of_measurement": "km",
+            "unit_class": "distance",
+        }
+        try:
+            from homeassistant.components.recorder.models import StatisticMeanType  # noqa: PLC0415
+
+            metadata["mean_type"] = StatisticMeanType.NONE
+        except ImportError:  # older Home Assistant
+            metadata["has_mean"] = False
+        async_add_external_statistics(self.hass, metadata, rows)  # type: ignore[arg-type]
+        _LOGGER.debug("Imported %s days of distance statistics", len(rows))
 
     def _presence(self) -> dict[str, Any] | None:
         """Current position of the optional presence entity (person or device tracker)."""
@@ -397,3 +573,18 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         """Refresh including the hourly data."""
         self._slow_at = None
         await self.async_request_refresh()
+
+
+def _items(raw: Any) -> list[dict[str, Any]]:
+    """Points from a /points response (list or wrapped)."""
+    items = raw if isinstance(raw, list) else (raw or {}).get("points") or (raw or {}).get("data") or []
+    return [i for i in items if isinstance(i, dict)]
+
+
+def _trip_event(trip: dict[str, Any]) -> dict[str, Any]:
+    """Event payload for trip_started / trip_ended."""
+    return {
+        k: (v.isoformat() if isinstance(v, datetime) else v)
+        for k, v in trip.items()
+        if k in ("destination", "country", "country_code", "flag", "start", "end", "days", "farthest_km", "km_from_home")
+    }

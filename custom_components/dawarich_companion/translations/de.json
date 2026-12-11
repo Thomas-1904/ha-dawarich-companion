@@ -53,7 +53,10 @@
           "forward_entities": "Diese Tracker an Dawarich senden",
           "forward_min_distance": "Mindestabstand zwischen gesendeten Punkten",
           "place_radius": "Umkreis für Orte",
-          "presence_entity": "Prüfung „noch vor Ort“"
+          "presence_entity": "Prüfung „noch vor Ort“",
+          "auto_confirm_zones": "Besuche in Zonen bestätigen",
+          "trip_distance": "Entfernung für Reisen",
+          "import_statistics": "Strecke in die Langzeitstatistik"
         },
         "data_description": {
           "stale_hours": "„Tracking aktiv“ geht aus, wenn so lange kein neuer Punkt kam – außer du bist bekanntermaßen noch am letzten Punkt (offener Besuch oder Prüfung „noch vor Ort“).",
@@ -61,7 +64,10 @@
           "forward_entities": "Optional. Positionen dieser Geräte-Tracker oder Personen werden an Dawarich gesendet (Overland-Format). Nicht zusammen mit einer App oder Integration nutzen, die dasselbe Gerät schon sendet.",
           "forward_min_distance": "Ein Punkt wird gesendet, wenn sich der Tracker mindestens so weit bewegt hat, spätestens alle 15 Minuten.",
           "place_radius": "Abstand zu einem bekannten Dawarich-Ort, der noch als „dort“ zählt (Aktueller Ort).",
-          "presence_entity": "Optional. Eine Person oder ein Gerätetracker aus Home Assistant. Solange er eine Position nahe dem letzten Dawarich-Punkt meldet, gilt eine lange Lücke als Stillstand statt als Tracking-Ausfall (Apps mit Distanzfilter senden nichts, solange sich das Handy nicht bewegt)."
+          "presence_entity": "Optional. Eine Person oder ein Gerätetracker aus Home Assistant. Solange er eine Position nahe dem letzten Dawarich-Punkt meldet, gilt eine lange Lücke als Stillstand statt als Tracking-Ausfall (Apps mit Distanzfilter senden nichts, solange sich das Handy nicht bewegt).",
+          "auto_confirm_zones": "Vorgeschlagene Dawarich-Besuche in einer Home-Assistant-Zone (Zuhause, Arbeit …) werden automatisch bestätigt und nach der Zone benannt.",
+          "trip_distance": "Du bist auf Reisen, solange du weiter als diese Entfernung von zu Hause (Standort von Home Assistant) weg bist.",
+          "import_statistics": "Spielt einmal täglich die Strecke pro Tag aller Jahre als externe Statistik („Dawarich distance“) ein – für Statistik- und Verlaufskarten."
         }
       }
     }
@@ -154,6 +160,12 @@
       },
       "on_this_day": {
         "name": "Heute vor einem Jahr"
+      },
+      "upload_delay": {
+        "name": "Upload-Verzögerung"
+      },
+      "co2_this_year": {
+        "name": "CO₂ dieses Jahr"
       }
     },
     "binary_sensor": {
@@ -162,11 +174,17 @@
       },
       "server": {
         "name": "Server"
+      },
+      "on_trip": {
+        "name": "Auf Reisen"
       }
     },
     "calendar": {
       "visits": {
         "name": "Besuche"
+      },
+      "trips": {
+        "name": "Reisen"
       }
     },
     "device_tracker": {
@@ -195,12 +213,14 @@
         }
       },
       "region": {
-        "name": "Land & Stadt",
+        "name": "Land, Stadt & Reise",
         "state_attributes": {
           "event_type": {
             "state": {
               "country_changed": "Land gewechselt",
-              "city_changed": "Stadt gewechselt"
+              "city_changed": "Stadt gewechselt",
+              "trip_started": "Reise begonnen",
+              "trip_ended": "Reise beendet"
             }
           }
         }

@@ -30,6 +30,12 @@ from .const import (
     CONF_FORWARD_MIN_DISTANCE,
     CONF_PLACE_RADIUS,
     CONF_PRESENCE_ENTITY,
+    CONF_TRIP_DISTANCE,
+    CONF_AUTO_CONFIRM_ZONES,
+    CONF_IMPORT_STATISTICS,
+    DEFAULT_TRIP_DISTANCE,
+    DEFAULT_AUTO_CONFIRM_ZONES,
+    DEFAULT_IMPORT_STATISTICS,
     CONF_REPAIR_ON_STALE,
     CONF_SCAN_INTERVAL,
     CONF_STALE_HOURS,
@@ -160,7 +166,7 @@ class DawarichOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             data = dict(user_input)
-            for key in (CONF_SCAN_INTERVAL, CONF_STALE_HOURS, CONF_VISIT_DAYS, CONF_FORWARD_MIN_DISTANCE, CONF_PLACE_RADIUS):
+            for key in (CONF_SCAN_INTERVAL, CONF_STALE_HOURS, CONF_VISIT_DAYS, CONF_FORWARD_MIN_DISTANCE, CONF_PLACE_RADIUS, CONF_TRIP_DISTANCE):
                 if key in data:
                     data[key] = int(data[key])
             data[CONF_FORWARD_ENTITIES] = list(data.get(CONF_FORWARD_ENTITIES) or [])
@@ -187,6 +193,15 @@ class DawarichOptionsFlow(OptionsFlow):
                 vol.Required(CONF_PLACE_RADIUS, default=opts.get(CONF_PLACE_RADIUS, DEFAULT_PLACE_RADIUS)): NumberSelector(
                     NumberSelectorConfig(min=25, max=1000, step=25, unit_of_measurement="m", mode=box)
                 ),
+                vol.Required(
+                    CONF_AUTO_CONFIRM_ZONES, default=opts.get(CONF_AUTO_CONFIRM_ZONES, DEFAULT_AUTO_CONFIRM_ZONES)
+                ): BooleanSelector(),
+                vol.Required(CONF_TRIP_DISTANCE, default=opts.get(CONF_TRIP_DISTANCE, DEFAULT_TRIP_DISTANCE)): NumberSelector(
+                    NumberSelectorConfig(min=10, max=2000, step=10, unit_of_measurement="km", mode=box)
+                ),
+                vol.Required(
+                    CONF_IMPORT_STATISTICS, default=opts.get(CONF_IMPORT_STATISTICS, DEFAULT_IMPORT_STATISTICS)
+                ): BooleanSelector(),
                 vol.Optional(CONF_FORWARD_ENTITIES, default=opts.get(CONF_FORWARD_ENTITIES, [])): EntitySelector(
                     EntitySelectorConfig(domain=["device_tracker", "person"], multiple=True)
                 ),

@@ -573,6 +573,7 @@ def year_review(
             for k, v in (((dg.get("travelPatterns") or {}).get("activityBreakdown")) or {}).items()
             if k != "stationary"
         },
+        "co2": co2_estimate(((dg.get("travelPatterns") or {}).get("activityBreakdown")) or None),
         "time_of_day": (dg.get("travelPatterns") or {}).get("timeOfDay"),
         "year_over_year": dg.get("yearOverYear"),
         "records": {
@@ -599,3 +600,146 @@ def on_this_day(per_year: dict[int, list[dict[str, Any]]]) -> list[dict[str, Any
         if names:
             out.append({"year": year, "place": names[0], "places": names[:5], "city": visits[0].get("city")})
     return out
+
+
+# --- trips ----------------------------------------------------------------------------
+
+
+def trip_start(points_desc: list[dict[str, Any]], home: tuple[float, float], km: float) -> tuple[datetime | None, bool]:
+    """When did the trip in progress begin?
+
+    ``points_desc`` are normalized points, newest first. Returns the time of the first point
+    after the last one within ``km`` of home, and whether such a home point was found (if
+    not, the trip began before the oldest point given).
+    """
+    later: dict[str, Any] | None = None
+    for p in points_desc:
+        if p.get("latitude") is None or p.get("longitude") is None:
+            continue
+        if distance_m(home[0], home[1], p["latitude"], p["longitude"]) / 1000 <= km:
+            return (later["timestamp"] if later else p["timestamp"]), True
+        later = p
+    return (later["timestamp"] if later else None), False
+
+
+def trip_summary(
+    points: list[dict[str, Any]],
+    home: tuple[float, float],
+    start: datetime | None,
+    now: datetime,
+    language: str = "en",
+) -> dict[str, Any]:
+    """Describe the trip in progress from its normalized points (any order).
+
+    The destination is the place farthest from home; countries and cities are listed in
+    the order they were reached.
+    """
+    pts = sorted((p for p in points if p.get("latitude") is not None and p.get("longitude") is not None),
+                 key=lambda p: p["timestamp"])
+    farthest: dict[str, Any] | None = None
+    far_km = 0.0
+    countries: list[str] = []
+    cities: list[str] = []
+    for p in pts:
+        km = distance_m(home[0], home[1], p["latitude"], p["longitude"]) / 1000
+        if km >= far_km:
+            far_km, farthest = km, p
+        code = p.get("country_code")
+        if code and code not in countries:
+            countries.append(code)
+        if p.get("city") and p["city"] not in cities:
+            cities.append(p["city"])
+    last = pts[-1] if pts else None
+    begin = start or (pts[0]["timestamp"] if pts else None)
+    dest = farthest or last or {}
+    code = dest.get("country_code")
+    return {
+        "start": begin,
+        "days": (now.date() - begin.date()).days + 1 if begin else None,
+        "destination": dest.get("city") or country_name(code, language, dest.get("country")) if dest else None,
+        "country": country_name(code, language, dest.get("country")) if dest else None,
+        "country_code": code,
+        "flag": flag(code),
+        "km_from_home": round(distance_m(home[0], home[1], last["latitude"], last["longitude"]) / 1000, 1) if last else None,
+        "farthest_km": round(far_km, 1),
+        "countries": [{"code": c, "country": country_name(c, language, c), "flag": flag(c)} for c in countries],
+        "cities": cities[:30],
+    }
+
+
+def trip_to_json(trip: dict[str, Any]) -> dict[str, Any]:
+    """JSON-safe copy of a trip (datetimes as ISO strings)."""
+    return {k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in trip.items()}
+
+
+def trip_from_json(raw: dict[str, Any]) -> dict[str, Any]:
+    """Inverse of :func:`trip_to_json`."""
+    out = dict(raw)
+    for key in ("start", "end"):
+        if isinstance(out.get(key), str):
+            out[key] = parse_time(out[key])
+    return out
+
+
+# --- CO2 estimate -------------------------------------------------------------------------
+
+# Average speed (km/h) to turn Dawarich's time per travel mode into distance, and grams of
+# CO2-equivalent per passenger-km (rounded values of the German Federal Environment Agency,
+# UBA, 2023). An estimate – Dawarich reports time per mode, not distance.
+MODE_SPEED_KMH: dict[str, float] = {
+    "walking": 4.5, "running": 9, "cycling": 15, "driving": 45, "car": 45, "motorcycle": 45,
+    "bus": 20, "train": 60, "subway": 30, "tram": 18, "boat": 20, "flying": 600,
+}
+MODE_CO2_G_PER_KM: dict[str, float] = {
+    "walking": 0, "running": 0, "cycling": 0, "driving": 166, "car": 166, "motorcycle": 103,
+    "bus": 80, "train": 46, "subway": 55, "tram": 55, "boat": 120, "flying": 214,
+}
+
+
+def co2_estimate(travel_modes: dict[str, Any] | None) -> dict[str, Any] | None:
+    """CO2 estimate from seconds per travel mode (Dawarich digest activityBreakdown)."""
+    if not travel_modes:
+        return None
+    by_mode: dict[str, dict[str, float]] = {}
+    total = 0.0
+    for mode, seconds in travel_modes.items():
+        secs = as_float(seconds.get("duration") if isinstance(seconds, dict) else seconds) or 0
+        if mode not in MODE_SPEED_KMH or secs <= 0:
+            continue
+        km = secs / 3600 * MODE_SPEED_KMH[mode]
+        kg = km * MODE_CO2_G_PER_KM[mode] / 1000
+        by_mode[mode] = {"km": round(km), "kg": round(kg, 1)}
+        total += kg
+    if not by_mode:
+        return None
+    return {"total_kg": round(total, 1), "by_mode": by_mode}
+
+
+# --- zones and statistics -----------------------------------------------------------------
+
+
+def zone_for(lat: float | None, lon: float | None, zones: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Smallest zone (``latitude``, ``longitude``, ``radius``) that contains the position."""
+    if lat is None or lon is None:
+        return None
+    hits = [z for z in zones if distance_m(lat, lon, z["latitude"], z["longitude"]) <= z["radius"]]
+    return min(hits, key=lambda z: z["radius"]) if hits else None
+
+
+def distance_statistics(days: dict[str, float], tz: Any) -> list[dict[str, Any]]:
+    """Rows for Home Assistant long-term statistics: one per day, cumulative ``sum`` in km.
+
+    ``days`` maps YYYY-MM-DD to km. The row starts at local midnight of that day, rounded
+    down to the full UTC hour (statistics must start on the hour).
+    """
+    rows = []
+    total = 0.0
+    for day in sorted(days):
+        try:
+            d = datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=tz).astimezone(timezone.utc).replace(minute=0)
+        except ValueError:
+            continue
+        km = float(days[day] or 0)
+        total += km
+        rows.append({"start": d, "state": round(km, 3), "sum": round(total, 3)})
+    return rows

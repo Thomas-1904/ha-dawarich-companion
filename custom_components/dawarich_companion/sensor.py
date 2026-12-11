@@ -13,7 +13,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfLength, UnitOfTime
+from homeassistant.const import EntityCategory, UnitOfLength, UnitOfMass, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
@@ -331,6 +331,27 @@ SENSORS: tuple[DawarichSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda d, now: (d.quality or {}).get("largest_gap_min"),
         available_fn=lambda d: d.quality is not None,
+    ),
+    DawarichSensorDescription(
+        key="upload_delay",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        suggested_display_precision=0,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d, now: (d.upload_delay or {}).get("minutes"),
+        attrs_fn=lambda d, now: {
+            "point_time": d.upload_delay["point"].isoformat(),
+            "measured_at": d.upload_delay["measured"].isoformat(),
+        } if d.upload_delay else None,
+    ),
+    DawarichSensorDescription(
+        key="co2_this_year",
+        device_class=SensorDeviceClass.WEIGHT,
+        native_unit_of_measurement=UnitOfMass.KILOGRAMS,
+        suggested_display_precision=0,
+        value_fn=lambda d, now: (d.co2 or {}).get("total_kg"),
+        attrs_fn=lambda d, now: {"by_mode": d.co2["by_mode"], "estimate": True} if d.co2 else None,
+        available_fn=lambda d: "digest" not in d.unsupported,
     ),
     DawarichSensorDescription(
         key="on_this_day",

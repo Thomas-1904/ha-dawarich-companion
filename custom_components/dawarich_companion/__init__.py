@@ -19,6 +19,8 @@ from .const import (
     CONF_FORWARD_ENTITIES,
     CONF_FORWARD_MIN_DISTANCE,
     CONF_VERIFY_SSL,
+    MAP_CARD_FILE,
+    MAP_CARD_URL,
     YEAR_CARD_FILE,
     YEAR_CARD_URL,
     DEFAULT_FORWARD_MIN_DISTANCE,
@@ -42,16 +44,18 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register actions and the bundled timeline card."""
+    """Register actions and the bundled cards (Assist intents come from intent.py)."""
     async_setup_services(hass)
     await hass.http.async_register_static_paths(
         [
             StaticPathConfig(CARD_URL, str(Path(__file__).parent / CARD_FILE), cache_headers=False),
             StaticPathConfig(YEAR_CARD_URL, str(Path(__file__).parent / YEAR_CARD_FILE), cache_headers=False),
+            StaticPathConfig(MAP_CARD_URL, str(Path(__file__).parent / MAP_CARD_FILE), cache_headers=False),
         ]
     )
     add_extra_js_url(hass, f"{CARD_URL}?v={VERSION}")
     add_extra_js_url(hass, f"{YEAR_CARD_URL}?v={VERSION}")
+    add_extra_js_url(hass, f"{MAP_CARD_URL}?v={VERSION}")
     return True
 
 
@@ -61,6 +65,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DawarichConfigEntry) -> 
     session = async_get_clientsession(hass, verify_ssl=verify_ssl)
     client = DawarichClient(session, entry.data[CONF_URL], entry.data[CONF_API_KEY], verify_ssl)
     coordinator = DawarichCoordinator(hass, entry, client)
+    await coordinator.async_load_store()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
