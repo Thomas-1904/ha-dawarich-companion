@@ -3,7 +3,7 @@
  * options: title, config_entry_id, height (px, default 320), show_visits (default true), days (1-14, default 7)
  * Draws the routes (tracks) and visits of one day on Home Assistant's own map.
  */
-const CARD_VERSION = "2026.12.6";
+const CARD_VERSION = "2026.12.7";
 const DOMAIN = "dawarich_companion";
 const MODE_COLORS = {
   driving: "#0a84ff", car: "#0a84ff", walking: "#34a866", running: "#34a866", cycling: "#f59e0b",
