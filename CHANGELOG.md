@@ -6,6 +6,9 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+### 🐛 Fixed
+- **Map card** still opened on Home Assistant's home location with the new map engine of the Home Assistant frontend: it now asks the map to fit the day's routes and visits, and always uses the full card width.
+
 ## 2026.12.8 – 2026-12-11
 
 ### 🐛 Fixed
