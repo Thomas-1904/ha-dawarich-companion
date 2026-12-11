@@ -52,14 +52,16 @@
           "repair_on_stale": "Reparatur-Hinweis bei Tracking-Ausfall",
           "forward_entities": "Diese Tracker an Dawarich senden",
           "forward_min_distance": "Mindestabstand zwischen gesendeten Punkten",
-          "place_radius": "Umkreis für Orte"
+          "place_radius": "Umkreis für Orte",
+          "presence_entity": "Prüfung „noch vor Ort“"
         },
         "data_description": {
-          "stale_hours": "„Tracking aktiv“ geht aus, wenn so lange kein neuer Punkt kam.",
+          "stale_hours": "„Tracking aktiv“ geht aus, wenn so lange kein neuer Punkt kam – außer du bist bekanntermaßen noch am letzten Punkt (offener Besuch oder Prüfung „noch vor Ort“).",
           "visit_days": "Wie viele Tage die Besuchs-Sensoren zurückschauen.",
           "forward_entities": "Optional. Positionen dieser Geräte-Tracker oder Personen werden an Dawarich gesendet (Overland-Format). Nicht zusammen mit einer App oder Integration nutzen, die dasselbe Gerät schon sendet.",
           "forward_min_distance": "Ein Punkt wird gesendet, wenn sich der Tracker mindestens so weit bewegt hat, spätestens alle 15 Minuten.",
-          "place_radius": "Abstand zu einem bekannten Dawarich-Ort, der noch als „dort“ zählt (Aktueller Ort)."
+          "place_radius": "Abstand zu einem bekannten Dawarich-Ort, der noch als „dort“ zählt (Aktueller Ort).",
+          "presence_entity": "Optional. Eine Person oder ein Gerätetracker aus Home Assistant. Solange er eine Position nahe dem letzten Dawarich-Punkt meldet, gilt eine lange Lücke als Stillstand statt als Tracking-Ausfall (Apps mit Distanzfilter senden nichts, solange sich das Handy nicht bewegt)."
         }
       }
     }
@@ -140,6 +142,7 @@
         "state": {
           "good": "Gut",
           "patchy": "Lückenhaft",
+          "stationary": "Stillstand",
           "off": "Aus"
         }
       },

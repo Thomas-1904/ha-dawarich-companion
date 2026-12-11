@@ -41,7 +41,7 @@ class TrackingActiveSensor(DawarichEntity, BinarySensorEntity):
         point = self.coordinator.data.last_point
         if point is None:
             return False
-        return dt_util.utcnow() - point["timestamp"] < self._stale
+        return dt_util.utcnow() - point["timestamp"] < self._stale or self.coordinator.data.stationary is not None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -49,6 +49,8 @@ class TrackingActiveSensor(DawarichEntity, BinarySensorEntity):
         return {
             "last_point": point["timestamp"].isoformat() if point else None,
             "threshold_hours": self._stale.total_seconds() / 3600,
+            "stationary": self.coordinator.data.stationary is not None,
+            "stationary_source": (self.coordinator.data.stationary or {}).get("source"),
         }
 
 

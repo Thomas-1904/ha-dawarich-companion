@@ -19,6 +19,8 @@ CONF_FORWARD_MIN_DISTANCE: Final = "forward_min_distance"
 DEFAULT_REPAIR_ON_STALE: Final = True
 DEFAULT_FORWARD_MIN_DISTANCE: Final = 30  # meters
 CONF_PLACE_RADIUS: Final = "place_radius"
+CONF_PRESENCE_ENTITY: Final = "presence_entity"
+STATIONARY_MIN_RADIUS: Final = 150  # metres; GPS noise of a phone lying still
 DEFAULT_PLACE_RADIUS: Final = 100  # meters
 
 VERSION: Final = "2026.12.5"

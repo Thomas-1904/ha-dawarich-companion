@@ -27,8 +27,10 @@ from .const import (
     CONF_SCAN_INTERVAL,
     CONF_STALE_HOURS,
     CONF_PLACE_RADIUS,
+    CONF_PRESENCE_ENTITY,
     CONF_VISIT_DAYS,
     DEFAULT_PLACE_RADIUS,
+    STATIONARY_MIN_RADIUS,
     DEFAULT_REPAIR_ON_STALE,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_STALE_HOURS,
@@ -38,6 +40,7 @@ from .const import (
 )
 from .countries import country_name, flag
 from .parsing import (
+    as_float,
     all_time_records,
     current_place,
     on_this_day,
@@ -51,6 +54,7 @@ from .parsing import (
     normalize_visits,
     point_times,
     residency_top,
+    stationary_check,
     tracking_quality,
 )
 
@@ -76,6 +80,7 @@ class DawarichData:
     photos: list[dict[str, Any]] | None = None
     tracks: list[dict[str, Any]] = field(default_factory=list)
     quality: dict[str, Any] | None = None
+    stationary: dict[str, Any] | None = None
     place: dict[str, Any] | None = None
     events: list[tuple[str, str, dict[str, Any]]] = field(default_factory=list)
     language: str = "en"
@@ -188,6 +193,15 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         times = list(self._times)
         if last_point and (not times or last_point["timestamp"] > times[-1]):
             times.append(last_point["timestamp"])
+        stale_hours = opts.get(CONF_STALE_HOURS, DEFAULT_STALE_HOURS)
+        stationary = stationary_check(
+            last_point,
+            now,
+            stale_hours,
+            max(float(opts.get(CONF_PLACE_RADIUS, DEFAULT_PLACE_RADIUS)), STATIONARY_MIN_RADIUS),
+            self._presence(),
+            visits,
+        )
 
         data = DawarichData(
             stats=stats if isinstance(stats, dict) else None,
@@ -199,13 +213,15 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
             digest=self._slow.get("digest"),
             places=places if isinstance(places, list) else None,
             photos=normalize_photos(photos) if photos is not None else None,
+            stationary=stationary,
             tracks=normalize_tracks(tracks_raw) if tracks_raw is not None else [],
             quality=(
                 tracking_quality(
                     times,
                     now,
-                    opts.get(CONF_STALE_HOURS, DEFAULT_STALE_HOURS),
+                    stale_hours,
                     [(v["start"], v["end"] or now) for v in visits if v["status"] != "declined"],
+                    stationary is not None,
                 )
                 if "quality" not in self._unsupported
                 else None
@@ -285,12 +301,28 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         else:
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
 
+    def _presence(self) -> dict[str, Any] | None:
+        """Current position of the optional presence entity (person or device tracker)."""
+        entity_id = self.config_entry.options.get(CONF_PRESENCE_ENTITY)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        if state is None:
+            return None
+        attrs = state.attributes
+        return {
+            "latitude": as_float(attrs.get("latitude")),
+            "longitude": as_float(attrs.get("longitude")),
+            "accuracy": as_float(attrs.get("gps_accuracy")),
+            # last_reported moves on every report, even when a phone lying still sends the same position
+            "updated": getattr(state, "last_reported", None) or state.last_updated,
+        }
+
     def _update_repair(self, data: DawarichData, now: datetime) -> None:
         """Raise or clear the repair issue when tracking stopped."""
         issue_id = f"tracking_stale_{self.config_entry.entry_id}"
         opts = self.config_entry.options
         hours = opts.get(CONF_STALE_HOURS, DEFAULT_STALE_HOURS)
         stale = data.last_point is None or now - data.last_point["timestamp"] > timedelta(hours=hours)
+        stale = stale and data.stationary is None
         if stale and opts.get(CONF_REPAIR_ON_STALE, DEFAULT_REPAIR_ON_STALE):
             last = data.last_point["timestamp"] if data.last_point else None
             ir.async_create_issue(

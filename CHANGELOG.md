@@ -4,6 +4,13 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+### Added
+- Option **Still-there check**: a person or device tracker from Home Assistant. While it reports a position near the last Dawarich point (place radius, at least 150 m, plus GPS accuracy), a long gap counts as standing still instead of tracking stopped.
+- *Tracking quality* has a new state `stationary`. *Tracking active* stays on and the repair notice is not raised while stationary; new attributes `stationary` and `stationary_source` (`entity` or `visit`).
+
+### Changed
+- An open Dawarich visit that started before the last point also counts as standing still.
+
 ## 2026.12.5 – 2026-12-10
 
 ### Fixed

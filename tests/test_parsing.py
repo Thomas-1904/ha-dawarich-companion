@@ -240,3 +240,27 @@ def test_year_review_and_on_this_day():
                                   {"id": 2, "name": "Unknown", "status": "confirmed", "started_at": "2025-12-10T12:00:00Z", "duration": 300}])
     otd = parsing.on_this_day({2025: v, 2024: []})
     assert otd == [{"year": 2025, "place": "Strand", "places": ["Strand"], "city": None}]
+
+
+def test_stationary_check():
+    now = _t(12)
+    point = {"timestamp": _t(4), "latitude": 26.9975, "longitude": 33.8991}
+    near = {"latitude": 26.99753, "longitude": 33.89915, "accuracy": 15, "updated": _t(11, 50)}
+    assert parsing.stationary_check(point, now, 6, 150, near) == {"source": "entity", "distance_m": 6}
+    far = dict(near, latitude=27.05)
+    assert parsing.stationary_check(point, now, 6, 150, far) is None
+    old = dict(near, updated=_t(1))
+    assert parsing.stationary_check(point, now, 6, 150, old) is None
+    visit = {"status": "suggested", "start": _t(3), "end": None}
+    assert parsing.stationary_check(point, now, 6, 150, old, [visit])["source"] == "visit"
+    # a fresh position far away overrules the open visit: the app stopped while moving
+    assert parsing.stationary_check(point, now, 6, 150, far, [visit]) is None
+    assert parsing.stationary_check(point, now, 6, 150, None, [dict(visit, end=_t(5))]) is None
+    assert parsing.stationary_check(None, now, 6, 150, near) is None
+
+
+def test_tracking_quality_stationary():
+    now = _t(12)
+    assert parsing.tracking_quality([_t(1)], now, 6, stationary=True)["quality"] == "stationary"
+    dense = [now - parsing.timedelta(minutes=15 * i) for i in range(96)]
+    assert parsing.tracking_quality(dense, now, 6, stationary=True)["quality"] == "good"

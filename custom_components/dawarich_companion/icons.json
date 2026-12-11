@@ -74,7 +74,8 @@
         "default": "mdi:signal-cellular-3",
         "state": {
           "patchy": "mdi:signal-cellular-1",
-          "off": "mdi:signal-off"
+          "off": "mdi:signal-off",
+          "stationary": "mdi:map-marker-check"
         }
       },
       "points_24h": {

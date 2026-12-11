@@ -52,14 +52,16 @@
           "repair_on_stale": "Show repair when tracking stops",
           "forward_entities": "Send these trackers to Dawarich",
           "forward_min_distance": "Minimum distance between sent points",
-          "place_radius": "Place radius"
+          "place_radius": "Place radius",
+          "presence_entity": "Still-there check"
         },
         "data_description": {
-          "stale_hours": "Tracking active turns off when no new point arrived for this long.",
+          "stale_hours": "Tracking active turns off when no new point arrived for this long – unless you are known to still be at the last point (open visit or still-there check).",
           "visit_days": "How many days the visit sensors look back.",
           "forward_entities": "Optional. Positions of these device trackers or persons are sent to Dawarich (Overland format). Do not use together with another app or integration that already sends the same device.",
           "forward_min_distance": "A point is sent when the tracker moved at least this far, or every 15 minutes.",
-          "place_radius": "Distance to a known Dawarich place that still counts as being there (Current place)."
+          "place_radius": "Distance to a known Dawarich place that still counts as being there (Current place).",
+          "presence_entity": "Optional. A person or device tracker from Home Assistant. While it reports a position close to the last Dawarich point, a long gap counts as standing still instead of tracking stopped (apps with a distance filter send nothing while the phone does not move)."
         }
       }
     }
@@ -140,6 +142,7 @@
         "state": {
           "good": "Good",
           "patchy": "Patchy",
+          "stationary": "Stationary",
           "off": "Off"
         }
       },

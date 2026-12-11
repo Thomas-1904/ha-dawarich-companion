@@ -29,6 +29,7 @@ from .const import (
     CONF_FORWARD_ENTITIES,
     CONF_FORWARD_MIN_DISTANCE,
     CONF_PLACE_RADIUS,
+    CONF_PRESENCE_ENTITY,
     CONF_REPAIR_ON_STALE,
     CONF_SCAN_INTERVAL,
     CONF_STALE_HOURS,
@@ -177,6 +178,9 @@ class DawarichOptionsFlow(OptionsFlow):
                 vol.Required(
                     CONF_REPAIR_ON_STALE, default=opts.get(CONF_REPAIR_ON_STALE, DEFAULT_REPAIR_ON_STALE)
                 ): BooleanSelector(),
+                vol.Optional(
+                    CONF_PRESENCE_ENTITY, description={"suggested_value": opts.get(CONF_PRESENCE_ENTITY)}
+                ): EntitySelector(EntitySelectorConfig(domain=["device_tracker", "person"])),
                 vol.Required(CONF_VISIT_DAYS, default=opts.get(CONF_VISIT_DAYS, DEFAULT_VISIT_DAYS)): NumberSelector(
                     NumberSelectorConfig(min=1, max=31, step=1, unit_of_measurement="d", mode=box)
                 ),

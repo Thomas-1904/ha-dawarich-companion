@@ -332,16 +332,53 @@ def _uncovered_minutes(a: datetime, b: datetime, covered: list[tuple[datetime, d
     return max(total, 0) / 60
 
 
+def stationary_check(
+    last_point: dict[str, Any] | None,
+    now: datetime,
+    stale_hours: float,
+    radius_m: float,
+    presence: dict[str, Any] | None = None,
+    visits: list[dict[str, Any]] | None = None,
+) -> dict[str, Any] | None:
+    """Is the user still where the last Dawarich point was?
+
+    A tracking app with a distance filter sends nothing while the phone does not move, so a
+    long gap alone does not mean tracking stopped. Evidence, strongest first:
+    - ``presence``: a fresh Home Assistant position (``latitude``, ``longitude``, optional
+      ``accuracy`` in m, ``updated``) within ``radius_m`` (+ accuracy) of the last point;
+    - an open Dawarich visit that started before the last point.
+    A fresh presence far away from the last point overrules the visit (the app stopped
+    while the user moved on). Returns ``{"source", "distance_m"}`` or None.
+    """
+    if not last_point or last_point.get("latitude") is None or last_point.get("longitude") is None:
+        return None
+    if presence and presence.get("latitude") is not None and presence.get("longitude") is not None:
+        updated = presence.get("updated")
+        if updated is not None and now - updated <= timedelta(hours=stale_hours):
+            dist = distance_m(last_point["latitude"], last_point["longitude"], presence["latitude"], presence["longitude"])
+            if dist <= radius_m + (as_float(presence.get("accuracy")) or 0):
+                return {"source": "entity", "distance_m": round(dist)}
+            return None
+    for v in visits or []:
+        if v.get("status") == "declined" or v.get("end") is not None or v.get("start") is None:
+            continue
+        if v["start"] <= last_point["timestamp"]:
+            return {"source": "visit", "distance_m": None}
+    return None
+
+
 def tracking_quality(
     times: list[datetime],
     now: datetime,
     stale_hours: float,
     covered: list[tuple[datetime, datetime]] | None = None,
+    stationary: bool = False,
 ) -> dict[str, Any]:
-    """Rate the last 24 hours of tracking: good, patchy or off.
+    """Rate the last 24 hours of tracking: good, patchy, stationary or off.
 
     Gaps while the user stayed at a detected visit do not count – a phone that does not
-    move sends few points on purpose.
+    move sends few points on purpose. ``stationary`` turns an otherwise "off" rating into
+    "stationary" when the user is known to still be at the last point.
     """
     since = now - timedelta(hours=24)
     window = sorted(t for t in times if since <= t <= now)
@@ -349,7 +386,7 @@ def tracking_quality(
     spans = covered or []
     gap = max(_uncovered_minutes(a, b, spans) for a, b in zip(edges, edges[1:]))
     if not window or (now - window[-1]) > timedelta(hours=stale_hours):
-        quality = "off"
+        quality = "stationary" if stationary else "off"
     elif gap > 240:
         quality = "patchy"
     else:

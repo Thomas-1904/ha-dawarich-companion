@@ -66,7 +66,7 @@ Each Dawarich account (e.g. each family member with their own key) is added as i
 | Now | *Current place* (with source visit/place, since, distance), *Current country* (with city), *Last point* (time; battery, accuracy, speed as attributes), *Location* tracker (off by default) |
 | Visits | *Last visit*, *Visits today* (list as attribute), *Suggested visits*, *Places*, calendar *Visits* |
 | Today | *Distance today*, *Last trip* (start, end, duration, mode as attributes) |
-| Tracking | *Tracking active* (binary), *Tracking quality* (good / patchy / off), *Points (24 h)*, *Largest gap (24 h)* |
+| Tracking | *Tracking active* (binary), *Tracking quality* (good / patchy / stationary / off), *Points (24 h)*, *Largest gap (24 h)* |
 | Statistics | *Total distance* (km, countries and cities per year and all-time records as attributes), *Points tracked*, *Geocoded points*, *Countries visited*, *Cities visited*, *Distance this year* (monthly values and yearly digest as attributes), *Distance this month*, *Countries this year*, *Cities this year*, *Days with movement this year*, *Current streak*, *Longest streak*, *Top country this year* (days per country as attribute) |
 | On this day | *On this day* – where you were on today's date in earlier years (all years as attribute, refreshed once a day) |
 | Events | *Place* (arrived, left), *Country & city* (country_changed, city_changed) |
@@ -83,6 +83,7 @@ Settings → Devices & services → Companion for Dawarich → *Configure*:
 
 - **Update interval** in minutes (default 10, 2–120).
 - **Tracking alarm after** hours without a new point (default 6) and **repair notice** on/off.
+- **Still-there check** *(optional)*: a person or device tracker from Home Assistant. While it reports a position near the last Dawarich point, a long gap counts as *standing still* – *Tracking active* stays on, *Tracking quality* shows *stationary* and no repair notice appears. Without it, an open Dawarich visit has the same effect.
 - **Days of visits** the visit sensors look back (default 7).
 - **Place radius** for *Current place* (default 100 m).
 - **Send these trackers to Dawarich** *(experimental, off by default)* and the **minimum distance** between sent points (default 30 m). Do not forward a device that already sends to Dawarich through an app.
@@ -169,7 +170,7 @@ Expose the sensors you want (Settings → Voice assistants → Expose). With an 
 
 ## Troubleshooting
 
-- **Tracking quality patchy or off:** check the tracking app – battery optimisation off, distance filter ≈ 50 m, time filter ≈ 1 min. Stays at a detected visit do not count as gaps.
+- **Tracking quality patchy or off:** check the tracking app – battery optimisation off, distance filter ≈ 50 m, time filter ≈ 1 min. Stays at a detected visit do not count as gaps. If tracking turns *off* while you just did not move (holiday, sick day), set the **Still-there check** option.
 - **No place names / Current place empty:** enable reverse geocoding in Dawarich; generic places (*Unknown*, *Searched Address*) are ignored.
 - **Setup fails with "cannot connect":** check the URL (with port) and, for self-signed certificates, untick *Verify SSL certificate*.
 - **Repair notice "server too old":** update Dawarich.

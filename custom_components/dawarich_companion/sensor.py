@@ -312,7 +312,7 @@ SENSORS: tuple[DawarichSensorDescription, ...] = (
     DawarichSensorDescription(
         key="tracking_quality",
         device_class=SensorDeviceClass.ENUM,
-        options=["good", "patchy", "off"],
+        options=["good", "patchy", "stationary", "off"],
         value_fn=lambda d, now: (d.quality or {}).get("quality"),
         available_fn=lambda d: d.quality is not None,
     ),
