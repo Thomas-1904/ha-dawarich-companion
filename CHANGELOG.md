@@ -6,6 +6,8 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+## 2026.12.9 – 2026-12-11
+
 ### ✨ Added
 - **Install Assist sentences** action (`install_sentences`, admins only): copies the ready-made sentences to `custom_sentences` and reloads Assist – no manual file copying, no restart. The sentence files moved into the integration (`custom_components/dawarich_companion/sentences`).
 - *Upload delay* keeps its last value across restarts and reloads (stored with the trips).
