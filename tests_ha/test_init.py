@@ -146,6 +146,7 @@ async def test_setup_stationary_trip_zones_statistics(hass: HomeAssistant, fake:
 
     event = _trip_event(entry.runtime_data.data.trip, dt_util.utcnow())
     assert event.summary == "🇪🇬 Makadi Bay" and "Egypt" in event.description
+    assert event.start <= dt_util.now() < event.end  # running trip: the calendar is on
 
     # Suggested visit inside zone.work: confirmed and named after the zone.
     assert fake.updates == [(7, {"status": "confirmed", "name": "Work"})]

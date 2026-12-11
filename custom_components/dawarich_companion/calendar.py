@@ -71,7 +71,8 @@ def _trip_event(trip: dict, now: datetime) -> CalendarEvent | None:
     start = trip.get("start")
     if start is None:
         return None
-    end = trip.get("end") or now
+    # a trip in progress lasts until the end of today, so the calendar shows it as running
+    end = trip.get("end") or dt_util.start_of_local_day(dt_util.as_local(now)) + timedelta(days=1)
     places = ", ".join(c["country"] for c in trip.get("countries") or [] if c.get("country"))
     summary = " ".join(p for p in (trip.get("flag"), trip.get("destination") or trip.get("country")) if p) or "Trip"
     return CalendarEvent(

@@ -288,7 +288,9 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
                     times,
                     now,
                     stale_hours,
-                    [(v["start"], v["end"] or now) for v in visits if v["status"] != "declined"],
+                    [(v["start"], v["end"] or now) for v in visits if v["status"] != "declined"]
+                    # standing still at the last point: the silence since then is no gap
+                    + ([(last_point["timestamp"], now)] if stationary is not None and last_point else []),
                     stationary is not None,
                 )
                 if "quality" not in self._unsupported
