@@ -158,6 +158,24 @@ class DawarichMapCard extends HTMLElement {
     return `<svg viewBox="0 0 320 320" class="svg">${lines.map((l) => `<polyline fill="none" stroke="${l.c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${l.p.map((p) => X(p[1]).toFixed(1) + "," + Y(p[0]).toFixed(1)).join(" ")}"/>`).join("")}${dots.map((p) => `<circle cx="${X(p[1]).toFixed(1)}" cy="${Y(p[0]).toFixed(1)}" r="5" fill="var(--primary-text-color)"/>`).join("")}</svg>`;
   }
 
+  /** <ha-map> only fits to entities, so zoom to the routes and visits ourselves. */
+  _fit(paths, tries = 0) {
+    const pts = paths.flatMap((p) => p.points.map((x) => x.point));
+    const lm = this._map && this._map.leafletMap;
+    if (!lm) {
+      if (tries < 40) setTimeout(() => this._fit(paths, tries + 1), 150);
+      return;
+    }
+    if (!pts.length) {
+      if (this._map.fitMap) this._map.fitMap();
+      return;
+    }
+    const lats = pts.map((p) => p[0]);
+    const lons = pts.map((p) => p[1]);
+    lm.invalidateSize();
+    lm.fitBounds([[Math.min(...lats), Math.min(...lons)], [Math.max(...lats), Math.max(...lons)]], { padding: [28, 28], maxZoom: 16 });
+  }
+
   async _render() {
     if (!this.shadowRoot || !this._config) return;
     const data = this._cache[this._day];
@@ -166,6 +184,7 @@ class DawarichMapCard extends HTMLElement {
     const h = Number(this._config.height) || 320;
     if (!this._root) {
       this.shadowRoot.innerHTML = `<style>
+        :host { display:block; }
         ha-card { padding:16px; overflow:hidden; }
         .hd { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
         .hd h2 { flex:1; margin:0; font-size:17px; font-weight:650; letter-spacing:-.01em; }
@@ -211,10 +230,10 @@ class DawarichMapCard extends HTMLElement {
         this._msg.className = "msg";
         mp.appendChild(this._msg);
       }
-      this._map.autoFit = true;
-      this._map.paths = paths;
+      this._map.autoFit = false;
       this._map.entities = [];
-      if (this._map.fitMap) setTimeout(() => this._map.fitMap && this._map.fitMap(), 50);
+      this._map.paths = paths;
+      this._fit(paths);
       this._msg.textContent = msg;
     } else {
       mp.innerHTML = (data ? this._svg(data) : "") + `<div class="msg">${esc(msg || (data && paths.length ? "" : ""))}</div>`;

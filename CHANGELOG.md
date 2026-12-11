@@ -6,6 +6,9 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+### 🐛 Fixed
+- **Map card** opened on Home Assistant's home location instead of the day's routes, and did not use the full card width.
+
 ## 2026.12.7 – 2026-12-11
 
 ### 🐛 Fixed
