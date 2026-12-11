@@ -83,7 +83,7 @@ Einstellungen → Geräte & Dienste → Companion for Dawarich → *Konfiguriere
 
 - **Abfrageintervall** in Minuten (Standard 10, 2–120).
 - **Tracking-Alarm nach** Stunden ohne neuen Punkt (Standard 6) und **Reparatur-Hinweis** an/aus.
-- **Prüfung „noch vor Ort“** *(optional)*: eine Person oder ein Gerätetracker aus Home Assistant. Solange er eine Position nahe dem letzten Dawarich-Punkt meldet, gilt eine lange Lücke als *Stillstand* – *Tracking aktiv* bleibt an, *Tracking-Qualität* zeigt *Stillstand*, und es erscheint kein Reparatur-Hinweis. Ohne diese Option wirkt ein offener Dawarich-Besuch genauso.
+- **Prüfung „noch vor Ort“** *(optional)*: eine Person oder ein Gerätetracker aus Home Assistant. Solange er eine Position nahe dem letzten Dawarich-Punkt meldet, gilt eine lange Lücke als *Stillstand* – *Tracking aktiv* bleibt an, *Tracking-Qualität* zeigt *Stillstand*, und es erscheint kein Reparatur-Hinweis. Ohne diese Option wirkt ein Dawarich-Besuch, der noch offen ist oder mit dem letzten Punkt endet, bis zu 24 Stunden lang genauso.
 - **Tage mit Besuchen**, die die Besuchs-Sensoren zurückschauen (Standard 7).
 - **Umkreis für Orte** für *Aktueller Ort* (Standard 100 m).
 - **Diese Tracker an Dawarich senden** *(experimentell, standardmäßig aus)* und der **Mindestabstand** zwischen gesendeten Punkten (Standard 30 m). Kein Gerät weiterleiten, das schon per App an Dawarich sendet.

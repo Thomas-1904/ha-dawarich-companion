@@ -83,7 +83,7 @@ Settings → Devices & services → Companion for Dawarich → *Configure*:
 
 - **Update interval** in minutes (default 10, 2–120).
 - **Tracking alarm after** hours without a new point (default 6) and **repair notice** on/off.
-- **Still-there check** *(optional)*: a person or device tracker from Home Assistant. While it reports a position near the last Dawarich point, a long gap counts as *standing still* – *Tracking active* stays on, *Tracking quality* shows *stationary* and no repair notice appears. Without it, an open Dawarich visit has the same effect.
+- **Still-there check** *(optional)*: a person or device tracker from Home Assistant. While it reports a position near the last Dawarich point, a long gap counts as *standing still* – *Tracking active* stays on, *Tracking quality* shows *stationary* and no repair notice appears. Without it, a Dawarich visit that is still open or ends with the last point has the same effect for up to 24 hours.
 - **Days of visits** the visit sensors look back (default 7).
 - **Place radius** for *Current place* (default 100 m).
 - **Send these trackers to Dawarich** *(experimental, off by default)* and the **minimum distance** between sent points (default 30 m). Do not forward a device that already sends to Dawarich through an app.
