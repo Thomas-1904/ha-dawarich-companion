@@ -6,6 +6,9 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+### ✨ Added
+- **Year card:** new option `header: false` hides the heading row, and the **map card** hides its title with `title: ""` (the day navigation stays) – to place the cards under your own headings.
+
 ### 🐛 Fixed
 - **Map card** still opened on Home Assistant's home location with the new map engine of the Home Assistant frontend: it now asks the map to fit the day's routes and visits, and always uses the full card width.
 

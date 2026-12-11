@@ -2,6 +2,7 @@
  * type: custom:dawarich-year-card
  * options:
  *   title            optional heading
+ *   header           false hides the heading row (to put the card under your own heading)
  *   year             fixed year (default: current year, the picker can switch)
  *   show_year_picker true/false (default true)
  *   sections         list, default all: summary, months, heatmap, passport, travel, records, on_this_day
@@ -164,7 +165,7 @@ class DawarichYearCard extends HTMLElement {
     const d = c.data;
     const sec = new Set(this._config.sections || ALL);
     let h = `<style>${CSS}</style><ha-card class="${this._animated ? "" : "an"}">`;
-    h += `<div class="hd"><h2>${esc(this._config.title || t.title)}</h2><span>${this._year}</span></div>`;
+    if (this._config.header !== false) h += `<div class="hd"><h2>${esc(this._config.title || t.title)}</h2><span>${this._year}</span></div>`;
     const years = (d?.years || this._lastYears || []).filter((y) => y.km > 0);
     if (d?.years) this._lastYears = d.years;
     if (this._config.show_year_picker && years.length > 1) {

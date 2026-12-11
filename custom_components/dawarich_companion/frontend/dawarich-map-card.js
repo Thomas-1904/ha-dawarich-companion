@@ -1,6 +1,6 @@
 /* Companion for Dawarich – map card
  * type: custom:dawarich-map-card
- * options: title, config_entry_id, height (px, default 320), show_visits (default true), days (1-14, default 7)
+ * options: title ("" hides it, the day navigation stays), config_entry_id, height (px, default 320), show_visits (default true), days (1-14, default 7)
  * Draws the routes (tracks) and visits of one day on Home Assistant's own map.
  */
 const CARD_VERSION = "2026.12.8";
@@ -208,6 +208,7 @@ class DawarichMapCard extends HTMLElement {
     }
     const r = this._root;
     r.querySelector("h2").textContent = this._config.title ?? this._t("title");
+    r.querySelector(".hd").style.marginTop = this._config.title === "" ? "-6px" : "";
     r.querySelector(".nav span").textContent = this._label(this._day);
     r.querySelector(".pv").disabled = this._day >= days - 1;
     r.querySelector(".nx").disabled = this._day === 0;

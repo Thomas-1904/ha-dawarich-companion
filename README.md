@@ -127,6 +127,7 @@ type: custom:dawarich-year-card
 title: My year            # optional
 year: 2025                # optional, default: this year
 show_year_picker: true    # switch between all years with data
+header: false            # hide the heading row (title and year)
 sections: [summary, months, heatmap, passport, travel, records, on_this_day]   # travel includes the CO₂ estimate
 config_entry_id: …        # only with more than one account
 ```
