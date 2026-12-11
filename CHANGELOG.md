@@ -6,6 +6,8 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+## 2026.12.6 – 2026-12-11
+
 ### ✨ Added
 - **Standing still is no longer "tracking off".** Tracking apps with a distance filter send nothing while the phone does not move – a quiet day at the hotel used to switch *Tracking active* off and raise the repair notice. *Tracking quality* now has the state **stationary**; *Tracking active* stays on and no repair notice appears while you are known to still be at the last point.
 - **New option *Still-there check*:** a person or device tracker from Home Assistant. While it reports a position near the last Dawarich point (place radius, at least 150 m, plus GPS accuracy), a long gap counts as standing still. If it reports a position far away, the tracking app really stopped and the alarm stays.

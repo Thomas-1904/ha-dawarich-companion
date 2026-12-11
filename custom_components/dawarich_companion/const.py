@@ -29,7 +29,7 @@ DEFAULT_IMPORT_STATISTICS: Final = True
 STATIONARY_MIN_RADIUS: Final = 150  # metres; GPS noise of a phone lying still
 DEFAULT_PLACE_RADIUS: Final = 100  # meters
 
-VERSION: Final = "2026.12.5"
+VERSION: Final = "2026.12.6"
 CARD_URL: Final = "/dawarich_companion/dawarich-timeline-card.js"
 CARD_FILE: Final = "frontend/dawarich-timeline-card.js"
 YEAR_CARD_URL: Final = "/dawarich_companion/dawarich-year-card.js"
