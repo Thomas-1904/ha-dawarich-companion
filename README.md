@@ -148,7 +148,7 @@ The routes of a day, coloured by travel mode, and the visits on Home Assistant's
 
 ## Trips
 
-While your newest point is farther than the *trip distance* (default 100 km) from Home Assistant's home location, you are on a trip. The integration walks back through your points to find when you left, and keeps destination (the farthest place), countries, cities, days and distance from home up to date every hour. *On trip* turns off when you are back; the trip is stored and appears in the *Trips* calendar. Events `trip_started` / `trip_ended` (entity *Country, city & trip* and `dawarich_companion_event`) let you automate on it, e.g. holiday mode.
+While your newest point is farther than the *trip distance* (default 100 km) from Home Assistant's home location, you are on a trip. The integration walks back through your points to find when you left, and keeps destination (the farthest place), countries, cities, days and distance from home up to date every hour. *On trip* turns off when you are back; the trip (if it lasted at least 3 hours) is stored and appears in the *Trips* calendar. Events `trip_started` / `trip_ended` (entity *Country, city & trip* and `dawarich_companion_event`) let you automate on it, e.g. holiday mode.
 
 ## Long-term statistics
 

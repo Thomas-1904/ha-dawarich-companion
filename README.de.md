@@ -148,7 +148,7 @@ Die Wege eines Tages, gefärbt nach Verkehrsmittel, und die Besuche auf der Kart
 
 ## Reisen
 
-Solange dein neuester Punkt weiter als die *Entfernung für Reisen* (Standard 100 km) vom Standort von Home Assistant entfernt ist, bist du auf Reisen. Die Integration geht deine Punkte zurück bis zur Abreise und hält Ziel (der weiteste Ort), Länder, Städte, Tage und Entfernung von zu Hause stündlich aktuell. *Auf Reisen* geht aus, wenn du zurück bist; die Reise wird gespeichert und erscheint im Kalender *Reisen*. Die Ereignisse `trip_started` / `trip_ended` (Entität *Land, Stadt & Reise* und `dawarich_companion_event`) eignen sich für Automationen, z. B. einen Urlaubsmodus.
+Solange dein neuester Punkt weiter als die *Entfernung für Reisen* (Standard 100 km) vom Standort von Home Assistant entfernt ist, bist du auf Reisen. Die Integration geht deine Punkte zurück bis zur Abreise und hält Ziel (der weiteste Ort), Länder, Städte, Tage und Entfernung von zu Hause stündlich aktuell. *Auf Reisen* geht aus, wenn du zurück bist; die Reise wird (ab 3 Stunden Dauer) gespeichert und erscheint im Kalender *Reisen*. Die Ereignisse `trip_started` / `trip_ended` (Entität *Land, Stadt & Reise* und `dawarich_companion_event`) eignen sich für Automationen, z. B. einen Urlaubsmodus.
 
 ## Langzeitstatistik
 

@@ -83,6 +83,7 @@ TRIP_SEARCH_DAYS = 120
 TRIP_SEARCH_PAGES = 5
 TRIP_PAGE_SIZE = 2000
 MAX_TRIPS_STORED = 300
+MIN_TRIP = timedelta(hours=3)
 STORE_VERSION = 1
 MIN_SERVER_VERSION = (1, 0)
 
@@ -389,8 +390,11 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         if not away:
             if self._trip is not None:
                 ended = dict(self._trip["summary"], end=last_point["timestamp"], start_known=self._trip["start_known"])
-                self._trips.append(ended)
                 self._trip = None
+                begin = ended.get("start")
+                if begin is not None and ended["end"] - begin < MIN_TRIP:
+                    return  # a stray far-away point, not a trip
+                self._trips.append(ended)
                 await self._async_save_trips()
                 self._pending_events.append(("region", "trip_ended", _trip_event(ended)))
             return
