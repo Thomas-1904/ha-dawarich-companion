@@ -133,6 +133,11 @@ config_entry_id: …        # only with more than one account
 
 Follows your theme (light and dark). Use `sections` to build smaller cards, e.g. only `[passport]`.
 
+<p align="center">
+  <a href="assets/screenshots/readme-co2.png"><img src="assets/screenshots/readme-co2.png" alt="Travel modes and CO₂ estimate" width="100%"></a>
+</p>
+<p align="center"><sub>Section <i>travel</i>: travel modes, time of day, CO₂ estimate and top places — demo data</sub></p>
+
 ## Map card
 
 ```yaml

@@ -10,6 +10,9 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 - The *Trips* calendar showed a trip in progress as already over (state off): it now runs until the end of today and moves on every day.
 - *Tracking quality* rated a day *patchy* while you were known to be standing still at the last point: that time no longer counts as a gap.
 
+### 📖 Documentation
+- README: screenshot of the travel section with the CO₂ estimate (light and dark).
+
 ## 2026.12.6 – 2026-12-11
 
 ### ✨ Added

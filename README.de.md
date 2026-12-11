@@ -133,6 +133,11 @@ config_entry_id: …        # nur bei mehreren Konten
 
 Passt sich dem Theme an (hell und dunkel). Mit `sections` lassen sich kleinere Karten bauen, z. B. nur `[passport]`.
 
+<p align="center">
+  <a href="assets/screenshots/readme-co2-de.png"><img src="assets/screenshots/readme-co2-de.png" alt="Verkehrsmittel und CO₂-Schätzung" width="100%"></a>
+</p>
+<p align="center"><sub>Abschnitt <i>travel</i>: Verkehrsmittel, Tageszeit, CO₂-Schätzung und Lieblingsorte — Beispieldaten</sub></p>
+
 ## Kartenansicht
 
 ```yaml
