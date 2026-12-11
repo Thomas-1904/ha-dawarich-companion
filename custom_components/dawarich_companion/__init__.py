@@ -84,6 +84,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DawarichConfigEntry) -> 
 
 async def async_unload_entry(hass: HomeAssistant, entry: DawarichConfigEntry) -> bool:
     """Unload a config entry."""
+    await entry.runtime_data.async_save_store()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 

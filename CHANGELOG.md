@@ -7,10 +7,12 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 ## Unreleased
 
 ### ✨ Added
+- **Install Assist sentences** action (`install_sentences`, admins only): copies the ready-made sentences to `custom_sentences` and reloads Assist – no manual file copying, no restart. The sentence files moved into the integration (`custom_components/dawarich_companion/sentences`).
+- *Upload delay* keeps its last value across restarts and reloads (stored with the trips).
 - **Year card:** new option `header: false` hides the heading row, and the **map card** hides its title with `title: ""` (the day navigation stays) – to place the cards under your own headings.
 
 ### 🐛 Fixed
-- **Map card** still opened on Home Assistant's home location with the new map engine of the Home Assistant frontend: it now asks the map to fit the day's routes and visits, and always uses the full card width.
+- **Map card** still opened on Home Assistant's home location with the new map engine of the Home Assistant frontend: it now asks the map to fit the day's routes and visits, and always uses the full card width. Should fitting be unavailable, it centres on the day's last position instead of your home.
 
 ## 2026.12.8 – 2026-12-11
 

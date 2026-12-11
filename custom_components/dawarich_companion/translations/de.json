@@ -455,6 +455,16 @@
           "description": "Standard: dieses Jahr."
         }
       }
+    },
+    "install_sentences": {
+      "name": "Assist-Sätze installieren",
+      "description": "Kopiert die fertigen Sätze (wo bin ich, Strecke, wo war ich, Reise) nach custom_sentences und lädt Assist neu. Nur für Administratoren.",
+      "fields": {
+        "language": {
+          "name": "Sprachen",
+          "description": "Standard: die Sprache von Home Assistant."
+        }
+      }
     }
   },
   "issues": {

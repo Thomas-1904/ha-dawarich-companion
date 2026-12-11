@@ -208,3 +208,13 @@ get_year:
           min: 2000
           max: 2100
           mode: box
+
+install_sentences:
+  fields:
+    language:
+      selector:
+        select:
+          multiple: true
+          options:
+            - de
+            - en

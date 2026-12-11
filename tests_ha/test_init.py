@@ -167,6 +167,13 @@ async def test_setup_stationary_trip_zones_statistics(hass: HomeAssistant, fake:
     await hass.async_block_till_done()
     assert 19 <= float(_state(hass, entry, "sensor", "upload_delay").state) <= 21
 
+    # The upload delay survives a reload (stored on unload, restored on setup).
+    hass.config.components.discard("recorder")
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+    assert 19 <= float(_state(hass, entry, "sensor", "upload_delay").state) <= 21
+
     # Back home: the trip ends, is stored and fires trip_ended.
     fake.newest = _point(dt_util.utcnow(), HOME[0], HOME[1], "Monheim", "DE")
     await coordinator.async_refresh()
@@ -202,7 +209,7 @@ async def test_intents_and_sentences(hass: HomeAssistant, fake: FakeClient) -> N
                "where was I on monday": "DawarichWhereWas", "how long have I been away": "DawarichTrip"},
     }
     for lang, cases in samples.items():
-        intents = Intents.from_dict(yaml.safe_load((ROOT / "custom_sentences" / lang / "dawarich_companion.yaml").read_text()))
+        intents = Intents.from_dict(yaml.safe_load((ROOT / "custom_components" / DOMAIN / "sentences" / lang / "dawarich_companion.yaml").read_text()))
         for text, expected in cases.items():
             result = recognize(text, intents)
             assert result is not None and result.intent.name == expected, (lang, text)
@@ -216,3 +223,15 @@ async def test_intents_and_sentences(hass: HomeAssistant, fake: FakeClient) -> N
     assert "kilometres from home" in resp.speech["plain"]["speech"] and "Egypt" in resp.speech["plain"]["speech"]
     resp = await intent.async_handle(hass, "test", "DawarichWhereWas", {"day": {"value": "yesterday"}}, language="de")
     assert resp.speech["plain"]["speech"].startswith("Gestern warst du bei") or "keine Besuche" in resp.speech["plain"]["speech"]
+
+
+async def test_install_sentences(hass: HomeAssistant, fake: FakeClient) -> None:
+    from custom_components.dawarich_companion.sentences import async_install_sentences, available_languages  # noqa: PLC0415
+
+    assert available_languages() == ["de", "en"]
+    hass.config.language = "de"
+    written = await async_install_sentences(hass)
+    assert len(written) == 1 and written[0].endswith("custom_sentences/de/dawarich_companion.yaml")
+    assert Path(written[0]).read_text(encoding="utf-8").startswith("# Companion for Dawarich")
+    both = await async_install_sentences(hass, ["de", "en"])
+    assert len(both) == 2 and all(Path(p).is_file() for p in both)

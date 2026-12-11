@@ -455,6 +455,16 @@
           "description": "Default: this year."
         }
       }
+    },
+    "install_sentences": {
+      "name": "Install Assist sentences",
+      "description": "Copies the ready-made sentences (where am I, distance, where was I, trip) to custom_sentences and reloads Assist. Admins only.",
+      "fields": {
+        "language": {
+          "name": "Languages",
+          "description": "Default: the language of Home Assistant."
+        }
+      }
     }
   },
   "issues": {

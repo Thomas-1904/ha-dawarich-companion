@@ -47,6 +47,7 @@ from .const import (
 )
 from .countries import country_name, flag
 from .parsing import (
+    parse_time,
     as_float,
     co2_estimate,
     daily_distance,
@@ -153,16 +154,34 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         self._pending_events: list[tuple[str, str, dict[str, Any]]] = []
         self._confirm_tried: set[Any] = set()
         self._stats_day: Any = None
+        self._skip_delay_once = False
         self._store: Store[dict[str, Any]] = Store(hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}")
 
     async def async_load_store(self) -> None:
         """Load finished trips saved by an earlier run."""
         stored = await self._store.async_load() or {}
         self._trips = [trip_from_json(t) for t in stored.get("trips", []) if isinstance(t, dict)]
+        self._newest_seen = parse_time(stored.get("newest_seen"))
+        delay = stored.get("upload_delay")
+        if isinstance(delay, dict) and parse_time(delay.get("point")) and parse_time(delay.get("measured")):
+            self._upload_delay = {"minutes": delay.get("minutes"), "point": parse_time(delay["point"]), "measured": parse_time(delay["measured"])}
+        # a point that arrived while Home Assistant was down would count the downtime as delay
+        self._skip_delay_once = True
+
+    def _store_data(self) -> dict[str, Any]:
+        return {
+            "trips": [trip_to_json(t) for t in self._trips],
+            "newest_seen": self._newest_seen.isoformat() if self._newest_seen else None,
+            "upload_delay": trip_to_json(self._upload_delay) if self._upload_delay else None,
+        }
+
+    async def async_save_store(self) -> None:
+        """Write trips, newest point and upload delay now (on unload)."""
+        await self._store.async_save(self._store_data())
 
     async def _async_save_trips(self) -> None:
         self._trips = self._trips[-MAX_TRIPS_STORED:]
-        await self._store.async_save({"trips": [trip_to_json(t) for t in self._trips]})
+        await self._store.async_save(self._store_data())
 
     async def _optional(self, key: str, coro: Any) -> Any:
         """Run an optional endpoint; remember 404s so we stop asking."""
@@ -240,7 +259,7 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
             times.append(last_point["timestamp"])
         if last_point:
             newest = last_point["timestamp"]
-            if self._newest_seen is not None and newest > self._newest_seen:
+            if self._newest_seen is not None and newest > self._newest_seen and not self._skip_delay_once:
                 # The newest point first showed up now: how long did it take to reach Dawarich?
                 self._upload_delay = {
                     "minutes": max(0, round((now - newest).total_seconds() / 60)),
@@ -249,6 +268,8 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
                 }
             if self._newest_seen is None or newest > self._newest_seen:
                 self._newest_seen = newest
+                self._store.async_delay_save(self._store_data, 120)
+        self._skip_delay_once = False
         try:
             await self._update_trip(last_point, now)
         except DawarichRateLimited as err:

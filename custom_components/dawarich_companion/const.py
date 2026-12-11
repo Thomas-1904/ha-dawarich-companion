@@ -63,6 +63,7 @@ SERVICE_IMPORT_HISTORY: Final = "import_history"
 SERVICE_SYNC_ZONES: Final = "sync_zones"
 SERVICE_GET_DAILY_DISTANCE: Final = "get_daily_distance"
 SERVICE_GET_YEAR: Final = "get_year"
+SERVICE_INSTALL_SENTENCES: Final = "install_sentences"
 
 EVENT_COMPANION: Final = "dawarich_companion_event"
 EVENT_PLACE_TYPES: Final = ("arrived", "left")

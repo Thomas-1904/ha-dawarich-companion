@@ -168,7 +168,11 @@ class DawarichMapCard extends HTMLElement {
       return;
     }
     const go = () => {
-      if (typeof map.fitBounds === "function") map.fitBounds(pts, { zoom: 16, pad: 0.15 });
+      if (typeof map.fitBounds === "function") return map.fitBounds(pts, { zoom: 16, pad: 0.15 });
+      // fallback: at least centre on the day's last position
+      const last = pts[pts.length - 1];
+      if (typeof map.setView === "function") map.setView(last, 14);
+      else if (map.leafletMap) map.leafletMap.setView(last, 14);
     };
     go();
     // again once the map has loaded and laid out (older frontends fit to home after loading)

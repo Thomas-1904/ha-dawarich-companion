@@ -182,6 +182,9 @@
     },
     "get_year": {
       "service": "mdi:calendar-star"
+    },
+    "install_sentences": {
+      "service": "mdi:account-voice"
     }
   }
 }

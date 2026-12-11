@@ -171,6 +171,7 @@ Einmal täglich wird die Strecke pro Tag aller Jahre mit Daten als externe Stati
 | `import_history` | Positionen von Trackern/Personen aus dem Home-Assistant-Verlauf an Dawarich senden – füllt Lücken, max. 31 Tage je Aufruf |
 | `sync_zones` | Für jede Home-Assistant-Zone einen Bereich in Dawarich anlegen, falls es dort noch keinen mit dem Namen gibt (passive Zonen ausgenommen) |
 | `get_year` | Alles zu einem Jahr: Strecke, Länder mit Tagen, Monate, Strecke pro Tag, Erstbesuche, Verkehrsmittel, Lieblingsorte, Rekorde, Heute vor … und die Liste aller Jahre |
+| `install_sentences` | Assist-Sätze nach `custom_sentences` kopieren und Assist neu laden (Administratoren) |
 | `get_daily_distance` | Strecke pro Tag und pro Monat eines Jahres – für Heatmaps und Diagramme (aus den Dawarich-Insights) |
 | `refresh` | Sofort aktualisieren, inklusive der stündlichen Daten |
 
@@ -202,7 +203,7 @@ response_variable: result   # positions_found, points_sent
 
 ## Sprachassistent (Assist)
 
-**Fertige Sätze (Deutsch und Englisch)** – auch mit dem lokalen Home-Assistant-Agenten, ganz ohne KI. [`custom_sentences/de/dawarich_companion.yaml`](custom_sentences/de/dawarich_companion.yaml) nach `<config>/custom_sentences/de/` kopieren und Home Assistant neu starten. Dann zum Beispiel fragen:
+**Fertige Sätze (Deutsch und Englisch)** – auch mit dem lokalen Home-Assistant-Agenten, ganz ohne KI. Einmal die Aktion **Assist-Sätze installieren** (`dawarich_companion.install_sentences`, nur Administratoren) ausführen: Sie kopiert [die Sätze](custom_components/dawarich_companion/sentences) nach `<config>/custom_sentences/<Sprache>/` und lädt Assist neu. Nach einem Update erneut ausführen, um neue Sätze zu bekommen. Dann zum Beispiel fragen:
 
 - „Wo bin ich gerade?“
 - „Wie viele Kilometer bin ich diese Woche gefahren?“ (heute, gestern, diese Woche, diesen Monat, dieses Jahr)

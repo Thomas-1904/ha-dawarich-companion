@@ -171,6 +171,7 @@ Once a day the distance per day of every year with data is imported as the exter
 | `import_history` | Send positions of trackers/persons from Home Assistant's history to Dawarich – fills gaps, max. 31 days per call |
 | `sync_zones` | Create a Dawarich area for every Home Assistant zone that does not exist there yet (by name, passive zones skipped) |
 | `get_year` | Everything about one year: distance, countries with days, months, daily distance, first visits, travel modes, top places, records, on this day and the list of all years |
+| `install_sentences` | Copy the Assist sentences to `custom_sentences` and reload Assist (admins) |
 | `get_daily_distance` | Distance per day and per month of a year – for heatmaps and charts (from Dawarich insights) |
 | `refresh` | Refresh now, including the hourly data |
 
@@ -204,7 +205,7 @@ From your own cards: `hass.callWS({type: "call_service", domain: "dawarich_compa
 
 ## Voice assistant (Assist)
 
-**Ready-made sentences (English and German)** – also with the local Home Assistant agent, no AI needed. Copy [`custom_sentences/en/dawarich_companion.yaml`](custom_sentences/en/dawarich_companion.yaml) (or `de/…`) to `<config>/custom_sentences/en/` and restart Home Assistant. Then ask for example:
+**Ready-made sentences (English and German)** – also with the local Home Assistant agent, no AI needed. Run the action **Install Assist sentences** (`dawarich_companion.install_sentences`, admins only) once: it copies [the sentences](custom_components/dawarich_companion/sentences) to `<config>/custom_sentences/<language>/` and reloads Assist. Run it again after an update to get new sentences. Then ask for example:
 
 - "Where am I?"
 - "How far did I drive this week?" (today, yesterday, this week, this month, this year)

@@ -12,6 +12,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.util import dt as dt_util
 
 from .api import DawarichError
@@ -28,6 +29,7 @@ from .const import (
     SERVICE_GET_TRACKS,
     SERVICE_GET_DAILY_DISTANCE,
     SERVICE_GET_YEAR,
+    SERVICE_INSTALL_SENTENCES,
     SERVICE_GET_VISITS,
     SERVICE_IMPORT_HISTORY,
     SERVICE_SYNC_ZONES,
@@ -37,6 +39,7 @@ from .const import (
     VISIT_STATUSES,
 )
 from .coordinator import DawarichCoordinator
+from .sentences import async_install_sentences, available_languages
 from .parsing import as_float, as_int, daily_distance, track_km, normalize_visits, overland_feature, thin_positions, visit_to_json
 
 
@@ -312,5 +315,18 @@ def async_setup_services(hass: HomeAssistant) -> None:
     hass.services.async_register(DOMAIN, SERVICE_REFRESH, refresh, SCHEMA_REFRESH)
     hass.services.async_register(DOMAIN, SERVICE_IMPORT_HISTORY, import_history, SCHEMA_IMPORT, SupportsResponse.OPTIONAL)
     hass.services.async_register(DOMAIN, SERVICE_GET_YEAR, get_year, SCHEMA_DAILY, SupportsResponse.ONLY)
+
+    async def install_sentences(call: ServiceCall) -> ServiceResponse:
+        written = await async_install_sentences(hass, call.data.get("language"))
+        return {"files": written}
+
+    async_register_admin_service(
+        hass,
+        DOMAIN,
+        SERVICE_INSTALL_SENTENCES,
+        install_sentences,
+        vol.Schema({vol.Optional("language"): vol.All(cv.ensure_list, [vol.In(available_languages())])}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
     hass.services.async_register(DOMAIN, SERVICE_GET_DAILY_DISTANCE, get_daily_distance, SCHEMA_DAILY, SupportsResponse.ONLY)
     hass.services.async_register(DOMAIN, SERVICE_SYNC_ZONES, sync_zones, SCHEMA_ZONES, SupportsResponse.OPTIONAL)
