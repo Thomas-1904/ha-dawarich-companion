@@ -27,7 +27,7 @@ The integration talks to Dawarich **only through its public REST API (`/api/v1`)
 </p>
 <p align="center"><sub>Timeline · Year in review light · dark — demo data</sub></p>
 
-**Contents:** [Highlights](#highlights) · [Requirements](#requirements) · [Installation](#installation) · [Entities](#entities) · [Options](#options) · [How data is updated](#how-data-is-updated) · [Timeline card](#timeline-card) · [Actions](#actions) · [Events](#events) · [Blueprints](#blueprints) · [Voice assistant (Assist)](#voice-assistant-assist) · [Troubleshooting](#troubleshooting) · [Diagnostics](#diagnostics) · [Removal](#removal) · [Known limitations](#known-limitations) · [Versioning](#versioning) · [Maintenance](#maintenance) · [License](#license)
+**Contents:** [Highlights](#highlights) · [Requirements](#requirements) · [Installation](#installation) · [Entities](#entities) · [Options](#options) · [How data is updated](#how-data-is-updated) · [Timeline card](#timeline-card) · [Year in review card](#year-in-review-card) · [Map card](#map-card) · [Trips](#trips) · [Long-term statistics](#long-term-statistics) · [Actions](#actions) · [Events](#events) · [Blueprints](#blueprints) · [Voice assistant (Assist)](#voice-assistant-assist) · [Troubleshooting](#troubleshooting) · [Diagnostics](#diagnostics) · [Removal](#removal) · [Known limitations](#known-limitations) · [Versioning](#versioning) · [Maintenance](#maintenance) · [License](#license)
 
 ## Highlights
 
@@ -35,10 +35,14 @@ The integration talks to Dawarich **only through its public REST API (`/api/v1`)
 - 🗓️ **Visits** with real place names as sensors and as a calendar; confirm, decline or rename them from Home Assistant
 - 🚗 **Today** – distance today and your last trip with duration and mode
 - 🌍 **Statistics** – total, this year and this month; countries, cities, days per country, streaks
-- 🩺 **Tracking watchdog** – quality rating, largest gap, and a repair notice when your tracking app stops sending
+- 🩺 **Tracking watchdog** – quality rating, largest gap, upload delay and a repair notice when your tracking app stops sending – but not while you are just standing still
+- 🧳 **Trips** – detected automatically when you are far from home: destination, countries, days, events and a trips calendar
 - 🔔 **Events** – arrived / left a place, country or city changed – for your own automations
-- 🧩 **Two cards** included, registered automatically: a day *timeline* and a *year in review* (stats, months, heatmap, passport, travel modes, records, on this day)
+- 🧩 **Three cards** included, registered automatically: a day *timeline*, a *year in review* (stats, months, heatmap, passport, travel modes, CO₂, records, on this day) and a *map* of the day's routes
+- 📈 **Long-term statistics** – the distance of every year in Home Assistant's own statistics and history graphs
+- 🗣️ **Assist** – ask where you are, how far you went, where you were and about your trip
 - 🗓️ **Every year since your first point** – year review, all-time records and *on this day* in earlier years
+- ✅ **Fewer clicks** – suggested visits in your Home Assistant zones are confirmed and named automatically (optional)
 - ↩️ **Fill gaps** – send positions from Home Assistant's history to Dawarich
 
 ## Requirements
@@ -66,10 +70,12 @@ Each Dawarich account (e.g. each family member with their own key) is added as i
 | Now | *Current place* (with source visit/place, since, distance), *Current country* (with city), *Last point* (time; battery, accuracy, speed as attributes), *Location* tracker (off by default) |
 | Visits | *Last visit*, *Visits today* (list as attribute), *Suggested visits*, *Places*, calendar *Visits* |
 | Today | *Distance today*, *Last trip* (start, end, duration, mode as attributes) |
-| Tracking | *Tracking active* (binary), *Tracking quality* (good / patchy / stationary / off), *Points (24 h)*, *Largest gap (24 h)* |
+| Tracking | *Tracking active* (binary, attributes `stationary`, `stationary_source`), *Tracking quality* (good / patchy / stationary / off), *Points (24 h)*, *Largest gap (24 h)*, *Upload delay* (how late the newest point reached Dawarich) |
+| Trips | *On trip* (binary; destination, country, flag, start, days, distance from home, farthest point, countries and cities as attributes – the last trip when you are home), calendar *Trips* |
+| Footprint | *CO₂ this year* (kg, estimate per travel mode as attribute) |
 | Statistics | *Total distance* (km, countries and cities per year and all-time records as attributes), *Points tracked*, *Geocoded points*, *Countries visited*, *Cities visited*, *Distance this year* (monthly values and yearly digest as attributes), *Distance this month*, *Countries this year*, *Cities this year*, *Days with movement this year*, *Current streak*, *Longest streak*, *Top country this year* (days per country as attribute) |
 | On this day | *On this day* – where you were on today's date in earlier years (all years as attribute, refreshed once a day) |
-| Events | *Place* (arrived, left), *Country & city* (country_changed, city_changed) |
+| Events | *Place* (arrived, left), *Country, city & trip* (country_changed, city_changed, trip_started, trip_ended) |
 | Experimental | *Family* trackers for members who share their location, *Latest photo* (Immich / Photoprism through Dawarich) |
 | Diagnostic | *Server* (connectivity), *Server version* |
 
@@ -86,13 +92,17 @@ Settings → Devices & services → Companion for Dawarich → *Configure*:
 - **Still-there check** *(optional)*: a person or device tracker from Home Assistant. While it reports a position near the last Dawarich point, a long gap counts as *standing still* – *Tracking active* stays on, *Tracking quality* shows *stationary* and no repair notice appears. Without it, a Dawarich visit that is still open or ends with the last point has the same effect for up to 24 hours.
 - **Days of visits** the visit sensors look back (default 7).
 - **Place radius** for *Current place* (default 100 m).
+- **Confirm visits in zones** *(off by default)*: suggested visits inside a Home Assistant zone are confirmed and named after the zone.
+- **Trip distance** (default 100 km): farther than this from Home Assistant's home location counts as a trip.
+- **Distance in long-term statistics** *(on by default)*: see [Long-term statistics](#long-term-statistics).
 - **Send these trackers to Dawarich** *(experimental, off by default)* and the **minimum distance** between sent points (default 30 m). Do not forward a device that already sends to Dawarich through an app.
 
 ## How data is updated
 
 - **Every update interval:** statistics, newest point, visits, tracks of today and yesterday, family locations.
 - **Every 30 minutes:** the points of the last 24 hours (slim) for the tracking quality.
-- **Every hour:** residency, insights, digest, places, photos.
+- **Every hour:** residency, insights, digest, places, photos; while on a trip, the points since the trip began.
+- **Once a day:** *on this day* and the long-term statistics (insights of every year).
 - On `429` the integration waits as long as Dawarich asks (`Retry-After`). Endpoints that answer `404` are not asked again until the next restart.
 - Dawarich has no push channel – everything is polling.
 
@@ -117,11 +127,32 @@ type: custom:dawarich-year-card
 title: My year            # optional
 year: 2025                # optional, default: this year
 show_year_picker: true    # switch between all years with data
-sections: [summary, months, heatmap, passport, travel, records, on_this_day]
+sections: [summary, months, heatmap, passport, travel, records, on_this_day]   # travel includes the CO₂ estimate
 config_entry_id: …        # only with more than one account
 ```
 
 Follows your theme (light and dark). Use `sections` to build smaller cards, e.g. only `[passport]`.
+
+## Map card
+
+```yaml
+type: custom:dawarich-map-card
+title: Routes            # optional
+height: 320              # px
+days: 7                  # how far back you can page (1–14)
+show_visits: true
+config_entry_id: …       # only with more than one account
+```
+
+The routes of a day, coloured by travel mode, and the visits on Home Assistant's own map (theme, dark mode and map layers as in the built-in map card). Page back day by day with ‹ ›.
+
+## Trips
+
+While your newest point is farther than the *trip distance* (default 100 km) from Home Assistant's home location, you are on a trip. The integration walks back through your points to find when you left, and keeps destination (the farthest place), countries, cities, days and distance from home up to date every hour. *On trip* turns off when you are back; the trip is stored and appears in the *Trips* calendar. Events `trip_started` / `trip_ended` (entity *Country, city & trip* and `dawarich_companion_event`) let you automate on it, e.g. holiday mode.
+
+## Long-term statistics
+
+Once a day the distance per day of every year with data is imported as the external statistic **Dawarich distance** (`dawarich_companion:distance_…`, km, cumulative). Use it in the *Statistics graph* or *Statistic* card – e.g. distance per month or year over all years – without any template. Switch it off in the options.
 
 ## Actions
 
@@ -152,6 +183,7 @@ From your own cards: `hass.callWS({type: "call_service", domain: "dawarich_compa
 
 - Event entity *Place*: `arrived` / `left` with `place`, `full_name`, `source` (visit or place).
 - Event entity *Country & city*: `country_changed` with `country`, `country_code`, `previous`, `first_this_year`; `city_changed` with `city`, `previous`, `country`.
+- Event entity *Country, city & trip*: `trip_started` / `trip_ended` with `destination`, `country`, `country_code`, `flag`, `start` (and `end`), `days`, `farthest_km`, `km_from_home`.
 - The same events are fired on the event bus as `dawarich_companion_event` (`kind`, `type` plus the fields above).
 - Events come from comparing two updates, so they arrive with the update interval and Dawarich's own visit detection. Nothing fires on the first update after a restart. Countries are compared by ISO code where Dawarich provides it.
 
@@ -166,7 +198,14 @@ From your own cards: `hass.callWS({type: "call_service", domain: "dawarich_compa
 
 ## Voice assistant (Assist)
 
-Expose the sensors you want (Settings → Voice assistants → Expose). With an AI conversation agent, questions such as "Where am I?" (*Current place*), "How far did I drive today?" (*Distance today*) or "Where was I on Saturday?" (calendar *Visits*) work out of the box.
+**Ready-made sentences (English and German)** – also with the local Home Assistant agent, no AI needed. Copy [`custom_sentences/en/dawarich_companion.yaml`](custom_sentences/en/dawarich_companion.yaml) (or `de/…`) to `<config>/custom_sentences/en/` and restart Home Assistant. Then ask for example:
+
+- "Where am I?"
+- "How far did I drive this week?" (today, yesterday, this week, this month, this year)
+- "Where was I yesterday?" / "Where was I on Saturday?"
+- "How long have I been away?"
+
+With an AI conversation agent, expose the sensors you want (Settings → Voice assistants → Expose) and ask freely.
 
 ## Troubleshooting
 
@@ -190,6 +229,9 @@ Delete the integration under Settings → Devices & services, then remove it in 
 - **Experimental:** family locations, photos and forwarding of trackers – these endpoints are only loosely documented.
 - Distance today and last trip need Dawarich *tracks*; on servers without tracks they stay unavailable.
 - `import_history` only covers what Home Assistant's recorder still keeps.
+- *CO₂ this year* is an estimate: Dawarich reports the time per travel mode, which is turned into distance with average speeds and multiplied by typical emission factors (German Environment Agency, rounded).
+- The *Trips* calendar holds the trip in progress and every trip finished since the integration was installed; older trips are not reconstructed.
+- *Upload delay* needs a new point after a restart before it shows a value; it is measured with the update interval as resolution.
 
 ## Versioning
 

@@ -246,7 +246,7 @@ class DawarichYearCard extends HTMLElement {
         if (co2 && co2.total_kg > 0) {
           const CM = Object.entries(co2.by_mode || {}).filter(([, v]) => v.kg > 0).sort((a, b) => b[1].kg - a[1].kg);
           const big = co2.total_kg >= 1000;
-          h += `<div class="st" style="margin-top:14px">${t.co2}</div><div class="co"><b>${this._fmt(big ? co2.total_kg / 1000 : co2.total_kg)}</b> ${big ? t.t : t.kg}<span>${t.co2Note}</span></div>`;
+          h += `<div class="st" style="margin-top:14px">${t.co2}</div><div class="co"><b>${big ? this._fmt(co2.total_kg / 1000, 1) : this._fmt(co2.total_kg)}</b> ${big ? t.t : t.kg}<span>${t.co2Note}</span></div>`;
           if (CM.length) h += `<div class="sb">${CM.map(([k, v]) => `<i style="flex:${v.kg};background:${(MODES[k] || MODES.unknown)[1]}"></i>`).join("")}</div><div class="sl">${CM.map(([k, v]) => `<span><ha-icon icon="${(MODES[k] || MODES.unknown)[0]}" style="color:${(MODES[k] || MODES.unknown)[1]}"></ha-icon>${esc(t.modes[k] || k)} <b>${this._fmt(v.kg)} ${t.kg}</b></span>`).join("")}</div>`;
         }
         if (cities.length) {

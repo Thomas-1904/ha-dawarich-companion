@@ -27,7 +27,7 @@ Die Integration spricht mit Dawarich **ausschließlich über die öffentliche RE
 </p>
 <p align="center"><sub>Timeline · Jahresrückblick hell · dunkel — Beispieldaten</sub></p>
 
-**Inhalt:** [Highlights](#highlights) · [Voraussetzungen](#voraussetzungen) · [Installation](#installation) · [Entitäten](#entitäten) · [Optionen](#optionen) · [Wie die Daten aktualisiert werden](#wie-die-daten-aktualisiert-werden) · [Timeline-Karte](#timeline-karte) · [Aktionen](#aktionen) · [Ereignisse](#ereignisse) · [Blueprints](#blueprints) · [Sprachassistent (Assist)](#sprachassistent-assist) · [Fehlersuche](#fehlersuche) · [Diagnose](#diagnose) · [Entfernen](#entfernen) · [Bekannte Grenzen](#bekannte-grenzen) · [Versionen](#versionen) · [Pflege](#pflege) · [Lizenz](#lizenz)
+**Inhalt:** [Highlights](#highlights) · [Voraussetzungen](#voraussetzungen) · [Installation](#installation) · [Entitäten](#entitäten) · [Optionen](#optionen) · [Wie die Daten aktualisiert werden](#wie-die-daten-aktualisiert-werden) · [Timeline-Karte](#timeline-karte) · [Jahresrückblick-Karte](#jahresrückblick-karte) · [Kartenansicht](#kartenansicht) · [Reisen](#reisen) · [Langzeitstatistik](#langzeitstatistik) · [Aktionen](#aktionen) · [Ereignisse](#ereignisse) · [Blueprints](#blueprints) · [Sprachassistent (Assist)](#sprachassistent-assist) · [Fehlersuche](#fehlersuche) · [Diagnose](#diagnose) · [Entfernen](#entfernen) · [Bekannte Grenzen](#bekannte-grenzen) · [Versionen](#versionen) · [Pflege](#pflege) · [Lizenz](#lizenz)
 
 ## Highlights
 
@@ -35,10 +35,14 @@ Die Integration spricht mit Dawarich **ausschließlich über die öffentliche RE
 - 🗓️ **Besuche** mit echten Ortsnamen als Sensoren und Kalender; in Home Assistant bestätigen, ablehnen oder umbenennen
 - 🚗 **Heute** – Strecke heute und letzte Fahrt mit Dauer und Verkehrsmittel
 - 🌍 **Statistik** – gesamt, dieses Jahr, diesen Monat; Länder, Städte, Tage pro Land, Serien
-- 🩺 **Tracking-Wächter** – Qualitätsbewertung, größte Lücke und ein Reparatur-Hinweis, wenn die Tracking-App nichts mehr sendet
+- 🩺 **Tracking-Wächter** – Qualitätsbewertung, größte Lücke, Upload-Verzögerung und ein Reparatur-Hinweis, wenn die Tracking-App nichts mehr sendet – aber nicht, wenn du nur stillstehst
+- 🧳 **Reisen** – automatisch erkannt, wenn du weit von zu Hause bist: Ziel, Länder, Tage, Ereignisse und ein Reise-Kalender
 - 🔔 **Ereignisse** – Ort erreicht/verlassen, Land oder Stadt gewechselt – für eigene Automationen
-- 🧩 **Zwei Karten** inklusive, werden automatisch geladen: *Timeline* eines Tages und *Jahresrückblick* (Zahlen, Monate, Heatmap, Länderpass, Verkehrsmittel, Rekorde, Heute vor …)
+- 🧩 **Drei Karten** inklusive, werden automatisch geladen: *Timeline* eines Tages, *Jahresrückblick* (Zahlen, Monate, Heatmap, Länderpass, Verkehrsmittel, CO₂, Rekorde, Heute vor …) und eine *Karte* mit den Wegen des Tages
+- 📈 **Langzeitstatistik** – die Strecke aller Jahre in den Statistik- und Verlaufskarten von Home Assistant
+- 🗣️ **Assist** – frag, wo du bist, wie weit du gekommen bist, wo du warst und nach deiner Reise
 - 🗓️ **Jedes Jahr seit dem ersten Punkt** – Jahresrückblick, Rekorde über alle Jahre und *Heute vor …* in früheren Jahren
+- ✅ **Weniger Klicks** – vorgeschlagene Besuche in deinen Home-Assistant-Zonen werden automatisch bestätigt und benannt (optional)
 - ↩️ **Lücken füllen** – Positionen aus dem Home-Assistant-Verlauf an Dawarich senden
 
 ## Voraussetzungen
@@ -66,10 +70,12 @@ Jedes Dawarich-Konto (z. B. jedes Familienmitglied mit eigenem Key) wird als eig
 | Jetzt | *Aktueller Ort* (mit Quelle Besuch/Ort, seit, Abstand), *Aktuelles Land* (mit Stadt), *Letzter Punkt* (Zeit; Akku, Genauigkeit, Tempo als Attribute), Tracker *Standort* (standardmäßig aus) |
 | Besuche | *Letzter Besuch*, *Besuche heute* (Liste als Attribut), *Vorgeschlagene Besuche*, *Orte*, Kalender *Besuche* |
 | Heute | *Strecke heute*, *Letzte Fahrt* (Start, Ende, Dauer, Verkehrsmittel als Attribute) |
-| Tracking | *Tracking aktiv* (binär), *Tracking-Qualität* (gut / lückenhaft / aus), *Punkte (24 h)*, *Größte Lücke (24 h)* |
+| Tracking | *Tracking aktiv* (binär, Attribute `stationary`, `stationary_source`), *Tracking-Qualität* (gut / lückenhaft / Stillstand / aus), *Punkte (24 h)*, *Größte Lücke (24 h)*, *Upload-Verzögerung* (wie spät der neueste Punkt bei Dawarich ankam) |
+| Reisen | *Auf Reisen* (binär; Ziel, Land, Flagge, Beginn, Tage, Entfernung von zu Hause, weitester Punkt, Länder und Städte als Attribute – zu Hause die letzte Reise), Kalender *Reisen* |
+| Fußabdruck | *CO₂ dieses Jahr* (kg, Schätzung pro Verkehrsmittel als Attribut) |
 | Statistik | *Strecke gesamt* (km, Länder und Städte pro Jahr und Rekorde über alle Jahre als Attribute), *Punkte gesamt*, *Punkte mit Adresse*, *Länder gesamt*, *Städte gesamt*, *Strecke dieses Jahr* (Monatswerte und Jahresrückblick als Attribute), *Strecke diesen Monat*, *Länder dieses Jahr*, *Städte dieses Jahr*, *Tage mit Bewegung dieses Jahr*, *Aktuelle Serie*, *Längste Serie*, *Häufigstes Land dieses Jahr* (Tage pro Land als Attribut) |
 | Heute vor … | *Heute vor einem Jahr* – wo du an diesem Datum in früheren Jahren warst (alle Jahre als Attribut, einmal täglich) |
-| Ereignisse | *Ort* (angekommen, verlassen), *Land & Stadt* (Land gewechselt, Stadt gewechselt) |
+| Ereignisse | *Ort* (arrived, left), *Land, Stadt & Reise* (country_changed, city_changed, trip_started, trip_ended) |
 | Experimentell | Tracker für *Familienmitglieder*, die ihren Standort teilen, *Neuestes Foto* (Immich / Photoprism über Dawarich) |
 | Diagnose | *Server* (Verbindung), *Server-Version* |
 
@@ -86,13 +92,17 @@ Einstellungen → Geräte & Dienste → Companion for Dawarich → *Konfiguriere
 - **Prüfung „noch vor Ort“** *(optional)*: eine Person oder ein Gerätetracker aus Home Assistant. Solange er eine Position nahe dem letzten Dawarich-Punkt meldet, gilt eine lange Lücke als *Stillstand* – *Tracking aktiv* bleibt an, *Tracking-Qualität* zeigt *Stillstand*, und es erscheint kein Reparatur-Hinweis. Ohne diese Option wirkt ein Dawarich-Besuch, der noch offen ist oder mit dem letzten Punkt endet, bis zu 24 Stunden lang genauso.
 - **Tage mit Besuchen**, die die Besuchs-Sensoren zurückschauen (Standard 7).
 - **Umkreis für Orte** für *Aktueller Ort* (Standard 100 m).
+- **Besuche in Zonen bestätigen** *(standardmäßig aus)*: vorgeschlagene Besuche in einer Home-Assistant-Zone werden bestätigt und nach der Zone benannt.
+- **Entfernung für Reisen** (Standard 100 km): weiter als diese Entfernung vom Standort von Home Assistant gilt als Reise.
+- **Strecke in die Langzeitstatistik** *(standardmäßig an)*: siehe [Langzeitstatistik](#langzeitstatistik).
 - **Diese Tracker an Dawarich senden** *(experimentell, standardmäßig aus)* und der **Mindestabstand** zwischen gesendeten Punkten (Standard 30 m). Kein Gerät weiterleiten, das schon per App an Dawarich sendet.
 
 ## Wie die Daten aktualisiert werden
 
 - **Im Abfrageintervall:** Statistik, neuester Punkt, Besuche, Fahrten von heute und gestern, Familien-Standorte.
 - **Alle 30 Minuten:** die Punkte der letzten 24 Stunden (schlank) für die Tracking-Qualität.
-- **Stündlich:** Aufenthalte pro Land, Insights, Jahresrückblick, Orte, Fotos.
+- **Stündlich:** Aufenthalte pro Land, Insights, Jahresrückblick, Orte, Fotos; auf Reisen die Punkte seit Reisebeginn.
+- **Einmal täglich:** *Heute vor …* und die Langzeitstatistik (Insights aller Jahre).
 - Bei `429` wartet die Integration so lange, wie Dawarich verlangt (`Retry-After`). Endpunkte mit `404` werden bis zum nächsten Neustart nicht mehr abgefragt.
 - Dawarich hat keinen Push-Kanal – alles läuft über Abfragen.
 
@@ -117,11 +127,32 @@ type: custom:dawarich-year-card
 title: Mein Jahr          # optional
 year: 2025                # optional, Standard: dieses Jahr
 show_year_picker: true    # zwischen allen Jahren mit Daten wechseln
-sections: [summary, months, heatmap, passport, travel, records, on_this_day]
+sections: [summary, months, heatmap, passport, travel, records, on_this_day]   # travel enthält die CO₂-Schätzung
 config_entry_id: …        # nur bei mehreren Konten
 ```
 
 Passt sich dem Theme an (hell und dunkel). Mit `sections` lassen sich kleinere Karten bauen, z. B. nur `[passport]`.
+
+## Kartenansicht
+
+```yaml
+type: custom:dawarich-map-card
+title: Wege              # optional
+height: 320              # px
+days: 7                  # wie weit zurückgeblättert werden kann (1–14)
+show_visits: true
+config_entry_id: …       # nur bei mehreren Konten
+```
+
+Die Wege eines Tages, gefärbt nach Verkehrsmittel, und die Besuche auf der Karte von Home Assistant (Theme, Dunkelmodus und Kartenebenen wie bei der eingebauten Karte). Mit ‹ › tageweise zurückblättern.
+
+## Reisen
+
+Solange dein neuester Punkt weiter als die *Entfernung für Reisen* (Standard 100 km) vom Standort von Home Assistant entfernt ist, bist du auf Reisen. Die Integration geht deine Punkte zurück bis zur Abreise und hält Ziel (der weiteste Ort), Länder, Städte, Tage und Entfernung von zu Hause stündlich aktuell. *Auf Reisen* geht aus, wenn du zurück bist; die Reise wird gespeichert und erscheint im Kalender *Reisen*. Die Ereignisse `trip_started` / `trip_ended` (Entität *Land, Stadt & Reise* und `dawarich_companion_event`) eignen sich für Automationen, z. B. einen Urlaubsmodus.
+
+## Langzeitstatistik
+
+Einmal täglich wird die Strecke pro Tag aller Jahre mit Daten als externe Statistik **Dawarich distance** (`dawarich_companion:distance_…`, km, aufsummiert) eingespielt. Damit funktionieren die Karten *Statistik-Diagramm* und *Statistik* – z. B. Strecke pro Monat oder Jahr über alle Jahre – ganz ohne Template. In den Optionen abschaltbar.
 
 ## Aktionen
 
@@ -150,6 +181,7 @@ response_variable: result   # positions_found, points_sent
 
 - Ereignis-Entität *Ort*: `arrived` / `left` mit `place`, `full_name`, `source` (Besuch oder Ort).
 - Ereignis-Entität *Land & Stadt*: `country_changed` mit `country`, `country_code`, `previous`, `first_this_year`; `city_changed` mit `city`, `previous`, `country`.
+- Ereignis-Entität *Land, Stadt & Reise*: `trip_started` / `trip_ended` mit `destination`, `country`, `country_code`, `flag`, `start` (und `end`), `days`, `farthest_km`, `km_from_home`.
 - Dieselben Ereignisse gibt es auf dem Event-Bus als `dawarich_companion_event` (`kind`, `type` plus obige Felder).
 - Ereignisse entstehen durch den Vergleich zweier Abfragen, kommen also im Abfragetakt und mit Dawarichs eigener Besuchserkennung. Nach einem Neustart feuert beim ersten Abruf nichts. Länder werden über den ISO-Code verglichen, wenn Dawarich ihn liefert.
 
@@ -164,7 +196,14 @@ response_variable: result   # positions_found, points_sent
 
 ## Sprachassistent (Assist)
 
-Die gewünschten Sensoren freigeben (Einstellungen → Sprachassistenten → Freigeben). Mit einem KI-Gesprächsagenten funktionieren dann Fragen wie „Wo bin ich?“ (*Aktueller Ort*), „Wie weit bin ich heute gefahren?“ (*Strecke heute*) oder „Wo war ich am Samstag?“ (Kalender *Besuche*).
+**Fertige Sätze (Deutsch und Englisch)** – auch mit dem lokalen Home-Assistant-Agenten, ganz ohne KI. [`custom_sentences/de/dawarich_companion.yaml`](custom_sentences/de/dawarich_companion.yaml) nach `<config>/custom_sentences/de/` kopieren und Home Assistant neu starten. Dann zum Beispiel fragen:
+
+- „Wo bin ich gerade?“
+- „Wie viele Kilometer bin ich diese Woche gefahren?“ (heute, gestern, diese Woche, diesen Monat, dieses Jahr)
+- „Wo war ich gestern?“ / „Wo war ich am Samstag?“
+- „Wie lange bin ich schon unterwegs?“
+
+Mit einem KI-Gesprächsagenten die gewünschten Sensoren freigeben (Einstellungen → Sprachassistenten → Freigeben) und frei fragen.
 
 ## Fehlersuche
 
@@ -188,6 +227,9 @@ Integration unter Einstellungen → Geräte & Dienste löschen, danach im Market
 - **Experimentell:** Familien-Standorte, Fotos und die Weiterleitung von Trackern – diese Endpunkte sind nur lose dokumentiert.
 - Strecke heute und letzte Fahrt brauchen Dawarich-*Tracks*; auf Servern ohne Tracks bleiben sie nicht verfügbar.
 - `import_history` reicht nur so weit zurück, wie der Recorder von Home Assistant Daten aufbewahrt.
+- *CO₂ dieses Jahr* ist eine Schätzung: Dawarich liefert die Zeit pro Verkehrsmittel; daraus wird mit Durchschnittsgeschwindigkeiten eine Strecke und mit typischen Emissionsfaktoren (Umweltbundesamt, gerundet) der CO₂-Wert.
+- Der Kalender *Reisen* enthält die laufende Reise und alle seit der Installation beendeten Reisen; ältere Reisen werden nicht rekonstruiert.
+- *Upload-Verzögerung* braucht nach einem Neustart einen neuen Punkt, bevor sie einen Wert zeigt; gemessen wird im Abfrageintervall.
 
 ## Versionen
 

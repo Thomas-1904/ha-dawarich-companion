@@ -11,6 +11,16 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 - **New option *Still-there check*:** a person or device tracker from Home Assistant. While it reports a position near the last Dawarich point (place radius, at least 150 m, plus GPS accuracy), a long gap counts as standing still. If it reports a position far away, the tracking app really stopped and the alarm stays.
 - Without the option, a Dawarich visit that is still open or ends with the last point counts as standing still for up to 24 hours.
 - New attributes `stationary` and `stationary_source` (`entity` or `visit`) on *Tracking active*.
+- **Trips.** While you are farther than the new option *Trip distance* (default 100 km) from home, *On trip* is on – with destination, country and flag, start, days, distance from home, farthest point, countries and cities. The integration finds the start by walking back through your points. Finished trips are stored and shown in the new calendar *Trips*; events `trip_started` / `trip_ended` on the *Country, city & trip* entity and the event bus.
+- **Upload delay** sensor: how late the newest point reached Dawarich – tells a tracking app that batches its uploads apart from one that stopped.
+- **CO₂ this year** sensor and a CO₂ part in the year card's *travel* section – an estimate from Dawarich's time per travel mode (average speeds, emission factors of the German Environment Agency).
+- **Long-term statistics.** Once a day the distance per day of every year is imported as the external statistic *Dawarich distance* – for the statistics graph and statistic cards, over all years. New option, on by default.
+- **Confirm visits in zones** (option, off by default): suggested visits inside a Home Assistant zone are confirmed and named after the zone.
+- **Map card** `custom:dawarich-map-card` (bundled, registered automatically): the routes of a day, coloured by travel mode, and the visits on Home Assistant's own map; page back day by day.
+- **Assist sentences** in English and German (`custom_sentences/`) with intents for where you are, distance today / yesterday / this week / month / year, where you were on a day, and the trip in progress – work with the local agent, no AI needed.
+
+### 🧰 Maintenance
+- Setup tests with a fake Dawarich server (stationary, trips, zone confirmation, statistics, Assist sentences and answers) run in CI.
 
 ## 2026.12.5 – 2026-12-10
 
