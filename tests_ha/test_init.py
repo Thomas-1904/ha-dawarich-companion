@@ -168,7 +168,7 @@ async def test_setup_stationary_trip_zones_statistics(hass: HomeAssistant, fake:
     assert 19 <= float(_state(hass, entry, "sensor", "upload_delay").state) <= 21
 
     # The upload delay survives a reload (stored on unload, restored on setup).
-    hass.config.components.discard("recorder")
+    hass.config.components.remove("recorder")
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     coordinator = entry.runtime_data
