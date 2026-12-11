@@ -255,8 +255,12 @@ def test_stationary_check():
     assert parsing.stationary_check(point, now, 6, 150, old, [visit])["source"] == "visit"
     # a fresh position far away overrules the open visit: the app stopped while moving
     assert parsing.stationary_check(point, now, 6, 150, far, [visit]) is None
-    assert parsing.stationary_check(point, now, 6, 150, None, [dict(visit, end=_t(5))]) is None
+    assert parsing.stationary_check(point, now, 6, 150, None, [dict(visit, end=_t(4))])["source"] == "visit"
+    assert parsing.stationary_check(point, now, 6, 150, None, [dict(visit, end=_t(3, 30))]) is None
+    assert parsing.stationary_check(point, now, 6, 150, None, [dict(visit, status="declined")]) is None
     assert parsing.stationary_check(None, now, 6, 150, near) is None
+    days_later = _t(12) + parsing.timedelta(days=2)
+    assert parsing.stationary_check(point, days_later, 6, 150, None, [visit]) is None
 
 
 def test_tracking_quality_stationary():

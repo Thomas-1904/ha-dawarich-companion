@@ -2,58 +2,65 @@
 
 All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
+✨ new · 🔧 changed · 🐛 fixed · 🧰 maintenance · 📖 documentation
+
 ## Unreleased
 
-### Added
-- Option **Still-there check**: a person or device tracker from Home Assistant. While it reports a position near the last Dawarich point (place radius, at least 150 m, plus GPS accuracy), a long gap counts as standing still instead of tracking stopped.
-- *Tracking quality* has a new state `stationary`. *Tracking active* stays on and the repair notice is not raised while stationary; new attributes `stationary` and `stationary_source` (`entity` or `visit`).
-
-### Changed
-- An open Dawarich visit that started before the last point also counts as standing still.
+### ✨ Added
+- **Standing still is no longer "tracking off".** Tracking apps with a distance filter send nothing while the phone does not move – a quiet day at the hotel used to switch *Tracking active* off and raise the repair notice. *Tracking quality* now has the state **stationary**; *Tracking active* stays on and no repair notice appears while you are known to still be at the last point.
+- **New option *Still-there check*:** a person or device tracker from Home Assistant. While it reports a position near the last Dawarich point (place radius, at least 150 m, plus GPS accuracy), a long gap counts as standing still. If it reports a position far away, the tracking app really stopped and the alarm stays.
+- Without the option, a Dawarich visit that is still open or ends with the last point counts as standing still for up to 24 hours.
+- New attributes `stationary` and `stationary_source` (`entity` or `visit`) on *Tracking active*.
 
 ## 2026.12.5 – 2026-12-10
 
-### Fixed
+### 🐛 Fixed
 - `get_year` for a year without a Dawarich digest switched the digest off for the current year until restart (empty travel modes, first visits and top places).
 
 ## 2026.12.4 – 2026-12-10
 
-### Added
+### ✨ Added
 - **Year in review card** `custom:dawarich-year-card` (bundled, registered automatically): year picker for every year with data, stamps, months, daily heatmap, passport with flags and first visits, travel modes, time of day, top places, records and on this day. Follows the theme, `sections` option for smaller cards.
 - Action `get_year`: everything about one year in one response, cached (1 h this year, 24 h past years).
 - Sensor *On this day*: where you were on today's date in earlier years (refreshed once a day).
 - Attributes `years` (km, countries, cities per year) and `records` (best year, most countries, most cities, busiest month) on *Total distance*.
 
-### Changed
+### 🔧 Changed
 - Large attributes (years, records, monthly values, digest, visit lists) are no longer written to the recorder.
+
+### 🧰 Maintenance
 - Release workflow also stamps the version into the bundled cards.
 
 ## 2026.12.3 – 2026-12-10
 
-### Added
+### ✨ Added
 - Country names in Home Assistant's language: *Current country*, *Top country this year* and the country events translate whatever Dawarich stored ("Germany" / "Deutschland") via the ISO code; days per country are merged per country. Attributes `country_code` and `flag`.
 - Action `get_daily_distance`: distance per day and month of a year (from Dawarich insights), e.g. for a year heatmap.
 - Blueprint *Confirm suggested visits*: each suggestion as a notification with *Confirm* / *Decline*.
-- Weekly workflow that checks the used endpoints against the API description of the newest Dawarich release and opens an issue on differences.
 
-### Changed
+### 🔧 Changed
 - The 24-hour points request no longer sends the undocumented `slim` parameter – only documented API parameters are used.
+
+### 🧰 Maintenance
+- Weekly workflow that checks the used endpoints against the API description of the newest Dawarich release and opens an issue on differences.
 
 ## 2026.12.2 – 2026-12-10
 
-### Changed
+### 🔧 Changed
 - *Tracking quality* ignores gaps while you stayed at a detected visit (a phone that does not move sends few points on purpose) and no longer rates days with few points as patchy.
 - Country changes are compared by ISO code – mixed languages in Dawarich ("Germany" / "Deutschland") no longer cause false *country_changed* events. The event carries `country_code`.
 - Blueprint *New country* uses the event entity and can notify only for countries not visited this year.
+
+### 📖 Documentation
 - README in English and German reorganised with contents, entity table, update schedule, troubleshooting and limitations.
 
-### Fixed
+### 🐛 Fixed
 - Diagnostics redact the entry title (contains the e-mail), `lonlat`, addresses and place names.
 - *Top country this year* and *first_this_year* also read the ISO code Dawarich 1.22 delivers (`iso_a2`).
 
 ## 2026.12.1 – 2026-12-10
 
-### Fixed
+### 🐛 Fixed
 - Current country and city now also come from Dawarich's reverse geocoding (`country_name`, `geodata`) – was empty on Dawarich 1.22.
 - Track distance and duration are always read as metres and seconds (short trips were shown wrong).
 - Visit names prefer Dawarich's display name; generic places (*Unknown*, *Searched Address*) are ignored for *Current place*.
@@ -61,7 +68,8 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 - `get_tracks` returns `distance_km`. *Travel days* renamed to *Days with movement* (it counts days with any movement).
 
 ## 2026.12.0 – 2026-12-10
-First release.
+
+### 🎉 First release
 - Current place (open visit or nearest known place within a radius), distance today, last trip.
 - Tracking quality: points and largest gap in the last 24 h, rating good / patchy / off.
 - Event entities *place* (arrived, left) and *region* (country_changed, city_changed), also on the event bus.

@@ -346,9 +346,12 @@ def stationary_check(
     long gap alone does not mean tracking stopped. Evidence, strongest first:
     - ``presence``: a fresh Home Assistant position (``latitude``, ``longitude``, optional
       ``accuracy`` in m, ``updated``) within ``radius_m`` (+ accuracy) of the last point;
-    - an open Dawarich visit that started before the last point.
+    - a Dawarich visit that started before the last point and is still open or ends with
+      it (Dawarich closes a visit at the newest point, so a phone lying still leaves the
+      visit "ended" at the last point).
     A fresh presence far away from the last point overrules the visit (the app stopped
-    while the user moved on). Returns ``{"source", "distance_m"}`` or None.
+    while the user moved on). Visit evidence alone expires 24 hours after the last point,
+    so a tracking app that died at a visit still raises the alarm. Returns ``{"source", "distance_m"}`` or None.
     """
     if not last_point or last_point.get("latitude") is None or last_point.get("longitude") is None:
         return None
@@ -359,8 +362,13 @@ def stationary_check(
             if dist <= radius_m + (as_float(presence.get("accuracy")) or 0):
                 return {"source": "entity", "distance_m": round(dist)}
             return None
+    if now - last_point["timestamp"] > timedelta(hours=24):
+        return None
     for v in visits or []:
-        if v.get("status") == "declined" or v.get("end") is not None or v.get("start") is None:
+        if v.get("status") == "declined" or v.get("start") is None:
+            continue
+        end = v.get("end")
+        if end is not None and end < last_point["timestamp"] - timedelta(minutes=5):
             continue
         if v["start"] <= last_point["timestamp"]:
             return {"source": "visit", "distance_m": None}
