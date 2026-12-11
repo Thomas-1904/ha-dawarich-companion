@@ -158,28 +158,22 @@ class DawarichMapCard extends HTMLElement {
     return `<svg viewBox="0 0 320 320" class="svg">${lines.map((l) => `<polyline fill="none" stroke="${l.c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${l.p.map((p) => X(p[1]).toFixed(1) + "," + Y(p[0]).toFixed(1)).join(" ")}"/>`).join("")}${dots.map((p) => `<circle cx="${X(p[1]).toFixed(1)}" cy="${Y(p[0]).toFixed(1)}" r="5" fill="var(--primary-text-color)"/>`).join("")}</svg>`;
   }
 
-  /** <ha-map> fits only to entities and layers: hand it an invisible layer around the routes and visits. */
-  _fit(paths, tries = 0) {
+  /** <ha-map> auto-fits only to entities, so ask it to fit the routes and visits (its public fitBounds). */
+  _fit(paths) {
     const map = this._map;
     const pts = paths.flatMap((p) => p.points.map((x) => x.point));
-    const L = map && map.Leaflet;
-    if (!L || !map.leafletMap) {
-      if (tries < 60) setTimeout(() => this._fit(paths, tries + 1), 150);
+    if (!map) return;
+    if (!pts.length) {
+      if (map.fitMap) map.fitMap();
       return;
     }
-    map.layers = pts.length ? [L.polyline(pts, { opacity: 0, interactive: false })] : [];
-    map.autoFit = true;
-    const fit = () => {
-      if (!map.leafletMap) return;
-      map.leafletMap.invalidateSize();
-      if (pts.length) {
-        const lats = pts.map((p) => p[0]);
-        const lons = pts.map((p) => p[1]);
-        map.leafletMap.fitBounds([[Math.min(...lats), Math.min(...lons)], [Math.max(...lats), Math.max(...lons)]], { padding: [28, 28], maxZoom: 16 });
-      } else if (map.fitMap) map.fitMap();
+    const go = () => {
+      if (typeof map.fitBounds === "function") map.fitBounds(pts, { zoom: 16, pad: 0.15 });
     };
-    fit();
-    setTimeout(fit, 600); // once more after <ha-map> settled its own first view
+    go();
+    // again once the map has loaded and laid out (older frontends fit to home after loading)
+    setTimeout(go, 900);
+    setTimeout(go, 2500);
   }
 
   async _render() {
@@ -236,6 +230,7 @@ class DawarichMapCard extends HTMLElement {
         this._msg.className = "msg";
         mp.appendChild(this._msg);
       }
+      this._map.autoFit = false;
       this._map.entities = [];
       this._map.paths = paths;
       this._fit(paths);
