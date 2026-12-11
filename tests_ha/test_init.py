@@ -141,7 +141,11 @@ async def test_setup_stationary_trip_zones_statistics(hass: HomeAssistant, fake:
     assert trip.attributes["destination"] == "Makadi Bay" and trip.attributes["country_code"] == "EG"
     assert trip.attributes["start_known"] is True and trip.attributes["days"] >= 4
     assert [c["code"] for c in trip.attributes["countries"]] == ["DE", "EG"]
-    assert _state(hass, entry, "calendar", "trips").attributes["message"].endswith("Makadi Bay")
+    # (calendar/image platforms need the web server, which these tests do not start)
+    from custom_components.dawarich_companion.calendar import _trip_event  # noqa: PLC0415
+
+    event = _trip_event(entry.runtime_data.data.trip, dt_util.utcnow())
+    assert event.summary == "🇪🇬 Makadi Bay" and "Egypt" in event.description
 
     # Suggested visit inside zone.work: confirmed and named after the zone.
     assert fake.updates == [(7, {"status": "confirmed", "name": "Work"})]
