@@ -225,7 +225,8 @@ async def test_intents_and_sentences(hass: HomeAssistant, fake: FakeClient) -> N
     assert resp.speech["plain"]["speech"].startswith("Gestern warst du bei") or "keine Besuche" in resp.speech["plain"]["speech"]
 
 
-async def test_install_sentences(hass: HomeAssistant, fake: FakeClient) -> None:
+async def test_install_sentences(hass: HomeAssistant, fake: FakeClient, tmp_path) -> None:
+    hass.config.config_dir = str(tmp_path)
     from custom_components.dawarich_companion.sentences import async_install_sentences, available_languages  # noqa: PLC0415
 
     assert available_languages() == ["de", "en"]
@@ -237,7 +238,8 @@ async def test_install_sentences(hass: HomeAssistant, fake: FakeClient) -> None:
     assert len(both) == 2 and all(Path(p).is_file() for p in both)
 
 
-async def test_refresh_installed_sentences(hass: HomeAssistant, fake: FakeClient) -> None:
+async def test_refresh_installed_sentences(hass: HomeAssistant, fake: FakeClient, tmp_path) -> None:
+    hass.config.config_dir = str(tmp_path)
     from custom_components.dawarich_companion.sentences import (  # noqa: PLC0415
         async_install_sentences,
         async_refresh_installed_sentences,
