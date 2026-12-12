@@ -166,6 +166,16 @@
       },
       "co2_this_year": {
         "name": "CO₂ dieses Jahr"
+      },
+      "forwarding": {
+        "name": "Weiterleitung",
+        "state": {
+          "ok": "OK",
+          "error": "Fehler",
+          "unavailable": "Tracker nicht verfügbar",
+          "no_location": "Keine Koordinaten",
+          "waiting": "Wartet"
+        }
       }
     },
     "binary_sensor": {
@@ -475,6 +485,10 @@
     "server_too_old": {
       "title": "Dawarich-Server zu alt",
       "description": "Der Dawarich-Server meldet Version {version}. Companion for Dawarich braucht mindestens {minimum}. Einige Werte fehlen, bis der Server aktualisiert ist."
+    },
+    "forward_unavailable": {
+      "title": "Tracker für Dawarich nicht verfügbar",
+      "description": "**{entity}** ist nicht verfügbar, daher können seine Positionen nicht an Dawarich gesendet werden. Prüfe das Gerät oder seine Integration. Der Hinweis verschwindet von selbst, sobald der Tracker wieder verfügbar ist."
     }
   }
 }

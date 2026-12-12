@@ -95,7 +95,7 @@ Einstellungen → Geräte & Dienste → Companion for Dawarich → *Konfiguriere
 - **Besuche in Zonen bestätigen** *(standardmäßig aus)*: vorgeschlagene Besuche in einer Home-Assistant-Zone werden bestätigt und nach der Zone benannt.
 - **Entfernung für Reisen** (Standard 100 km): weiter als diese Entfernung vom Standort von Home Assistant gilt als Reise.
 - **Strecke in die Langzeitstatistik** *(standardmäßig an)*: siehe [Langzeitstatistik](#langzeitstatistik).
-- **Diese Tracker an Dawarich senden** *(experimentell, standardmäßig aus)* und der **Mindestabstand** zwischen gesendeten Punkten (Standard 30 m). Kein Gerät weiterleiten, das schon per App an Dawarich sendet.
+- **Diese Tracker an Dawarich senden** *(experimentell, standardmäßig aus)* und der **Mindestabstand** zwischen gesendeten Punkten (Standard 30 m). Kein Gerät weiterleiten, das schon per App an Dawarich sendet. Verwendet wird der Zeitpunkt, zu dem der Tracker die Position gemessen hat, wenn er ihn meldet (`last_seen`, `last_timestamp`, `timestamp`); Akku, Geschwindigkeit, Höhe und Genauigkeit werden mitgesendet. Der Diagnose-Sensor *Weiterleitung* zeigt den Status pro Tracker, und solange ein weitergeleiteter Tracker nicht verfügbar ist, erscheint ein Reparatur-Hinweis.
 
 ## Wie die Daten aktualisiert werden
 

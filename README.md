@@ -95,7 +95,7 @@ Settings → Devices & services → Companion for Dawarich → *Configure*:
 - **Confirm visits in zones** *(off by default)*: suggested visits inside a Home Assistant zone are confirmed and named after the zone.
 - **Trip distance** (default 100 km): farther than this from Home Assistant's home location counts as a trip.
 - **Distance in long-term statistics** *(on by default)*: see [Long-term statistics](#long-term-statistics).
-- **Send these trackers to Dawarich** *(experimental, off by default)* and the **minimum distance** between sent points (default 30 m). Do not forward a device that already sends to Dawarich through an app.
+- **Send these trackers to Dawarich** *(experimental, off by default)* and the **minimum distance** between sent points (default 30 m). Do not forward a device that already sends to Dawarich through an app. The time the tracker measured a position is used when it reports one (`last_seen`, `last_timestamp`, `timestamp`); battery, speed, altitude and accuracy are sent along. The diagnostic sensor *Forwarding* shows the status per tracker, and a repair notice appears while a forwarded tracker is unavailable.
 
 ## How data is updated
 

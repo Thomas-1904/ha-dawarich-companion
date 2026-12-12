@@ -224,11 +224,14 @@ def normalize_photos(raw: Any) -> list[dict[str, Any]]:
 def overland_feature(
     lat: float, lon: float, when: datetime, device_id: str, accuracy: float | None = None,
     altitude: float | None = None, speed: float | None = None, battery: int | None = None,
+    vertical_accuracy: float | None = None,
 ) -> dict[str, Any]:
     """Build one GeoJSON feature in the Overland format accepted by /api/v1/points."""
     props: dict[str, Any] = {"timestamp": when.astimezone(timezone.utc).isoformat(), "device_id": device_id}
     if accuracy is not None:
         props["horizontal_accuracy"] = accuracy
+    if vertical_accuracy is not None:
+        props["vertical_accuracy"] = vertical_accuracy
     if altitude is not None:
         props["altitude"] = altitude
     if speed is not None:
@@ -743,3 +746,46 @@ def distance_statistics(days: dict[str, float], tz: Any) -> list[dict[str, Any]]
         total += km
         rows.append({"start": d, "state": round(km, 3), "sum": round(total, 3)})
     return rows
+
+
+# Attributes trackers use for the moment the position was measured (some report it late)
+FIX_TIME_ATTRS = ("last_seen", "last_timestamp", "timestamp", "fix_time", "location_time")
+MAX_FIX_AGE = timedelta(days=7)
+MAX_FIX_AHEAD = timedelta(minutes=5)
+
+
+def forward_point(attrs: dict[str, Any], fallback: datetime, now: datetime) -> dict[str, Any] | None:
+    """What to send to Dawarich for one tracker state, or None without coordinates.
+
+    The measurement time comes from the tracker when it reports one (ISO or Unix time) and is
+    plausible; otherwise the moment Home Assistant received the state. Battery, speed and
+    accuracy are read from the attribute names common trackers use.
+    """
+    lat, lon = as_float(attrs.get("latitude")), as_float(attrs.get("longitude"))
+    if lat is None or lon is None:
+        return None
+    when = fallback
+    for key in FIX_TIME_ATTRS:
+        fix = parse_time(attrs.get(key))
+        if fix is not None and now - MAX_FIX_AGE <= fix <= now + MAX_FIX_AHEAD:
+            when = min(fix, now)
+            break
+
+    def first(*keys: str) -> float | None:
+        for key in keys:
+            value = as_float(attrs.get(key))
+            if value is not None:
+                return value
+        return None
+
+    battery = first("battery_level", "battery")
+    return {
+        "latitude": lat,
+        "longitude": lon,
+        "when": when,
+        "accuracy": first("gps_accuracy", "horizontal_accuracy", "accuracy"),
+        "vertical_accuracy": first("vertical_accuracy"),
+        "altitude": first("altitude"),
+        "speed": first("speed", "velocity"),
+        "battery": None if battery is None else int(round(battery)),
+    }

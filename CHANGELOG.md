@@ -6,7 +6,13 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+### ✨ Added
+- **Forwarding status:** a diagnostic sensor *Forwarding* (only when trackers are forwarded) shows per tracker whether the last send worked (ok / error / tracker unavailable / no coordinates), with counts and the last error.
+- **Repair notice** while a forwarded tracker is unavailable – it disappears by itself when the tracker is back. Trackers without coordinates (router or Wi-Fi based) are named in the log once.
+
 ### 🔧 Changed
+- **Forwarded points use the time the tracker measured them** (`last_seen`, `last_timestamp`, `timestamp` – ISO or Unix time, if plausible) instead of the moment Home Assistant received the state, so late-reporting trackers land at the right time.
+- **More values are forwarded:** vertical accuracy, and battery and speed also from the attribute names `battery` and `velocity` some trackers use.
 - **Assist sentences stay up to date:** after an update, sentence files you installed with *Install Assist sentences* are refreshed automatically (and Assist reloaded). Nothing is created if you never installed them.
 - **Map card:** a day without routes or visits shows your last known position instead of Home Assistant's home location.
 

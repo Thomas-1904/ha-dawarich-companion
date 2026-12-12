@@ -252,3 +252,42 @@ async def test_refresh_installed_sentences(hass: HomeAssistant, fake: FakeClient
     assert await async_refresh_installed_sentences(hass) == [path]
     assert Path(path).read_text(encoding="utf-8").startswith("# Companion for Dawarich")
     assert await async_refresh_installed_sentences(hass) == []  # already current
+
+
+async def test_forwarding(hass: HomeAssistant, fake: FakeClient) -> None:
+    from homeassistant.helpers import issue_registry as ir  # noqa: PLC0415
+
+    from custom_components.dawarich_companion.const import CONF_FORWARD_ENTITIES  # noqa: PLC0415
+
+    sent: list[dict] = []
+
+    async def send_points(features):
+        sent.extend(features)
+
+    fake.send_points = send_points
+    hass.states.async_set("device_tracker.car", "not_home", {"latitude": 50.0, "longitude": 8.0})
+    entry = await _setup(hass, {CONF_FORWARD_ENTITIES: ["device_tracker.car"]})
+    sensor = lambda: _state(hass, entry, "sensor", "forwarding")  # noqa: E731
+    assert sensor().state == "waiting"
+
+    last_seen = dt_util.utcnow() - timedelta(minutes=10)
+    hass.states.async_set(
+        "device_tracker.car", "not_home",
+        {"latitude": 50.1, "longitude": 8.1, "battery": 77, "velocity": 12, "last_seen": int(last_seen.timestamp())},
+    )
+    await hass.async_block_till_done()
+    assert len(sent) == 1 and sensor().state == "ok"
+    props = sent[0]["properties"]
+    assert props["battery_level"] == 0.77 and props["speed"] == 12
+    assert props["timestamp"].startswith(last_seen.replace(microsecond=0).isoformat()[:16])
+
+    hass.states.async_set("device_tracker.car", "unavailable", {})
+    await hass.async_block_till_done()
+    issue_id = f"forward_unavailable_{entry.entry_id}_device_tracker.car"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    assert sensor().state == "unavailable"
+
+    hass.states.async_set("device_tracker.car", "home", {"source_type": "router"})
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    assert sensor().state == "no_location" and len(sent) == 1

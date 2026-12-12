@@ -79,7 +79,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: DawarichConfigEntry) -> 
     forward = entry.options.get(CONF_FORWARD_ENTITIES) or []
     if forward:
         forwarder = PointForwarder(
-            hass, client, list(forward), float(entry.options.get(CONF_FORWARD_MIN_DISTANCE, DEFAULT_FORWARD_MIN_DISTANCE))
+            hass, client, list(forward), float(entry.options.get(CONF_FORWARD_MIN_DISTANCE, DEFAULT_FORWARD_MIN_DISTANCE)),
+            entry.entry_id,
         )
         coordinator.forwarder = forwarder
         entry.async_on_unload(forwarder.async_start())

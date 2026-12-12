@@ -92,6 +92,14 @@
       },
       "co2_this_year": {
         "default": "mdi:molecule-co2"
+      },
+      "forwarding": {
+        "default": "mdi:upload-network-outline",
+        "state": {
+          "error": "mdi:upload-off-outline",
+          "unavailable": "mdi:map-marker-off-outline",
+          "no_location": "mdi:map-marker-question-outline"
+        }
       }
     },
     "binary_sensor": {
