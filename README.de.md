@@ -77,7 +77,7 @@ Jedes Dawarich-Konto (z. B. jedes Familienmitglied mit eigenem Key) wird als eig
 | Heute vor … | *Heute vor einem Jahr* – wo du an diesem Datum in früheren Jahren warst (alle Jahre als Attribut, einmal täglich) |
 | Ereignisse | *Ort* (arrived, left), *Land, Stadt & Reise* (country_changed, city_changed, trip_started, trip_ended) |
 | Experimentell | Tracker für *Familienmitglieder*, die ihren Standort teilen, *Neuestes Foto* (Immich / Photoprism über Dawarich) |
-| Diagnose | *Server* (Verbindung), *Server-Version* |
+| Diagnose | *Server* (Verbindung), *Server-Version*, Update-Entität *Dawarich-Server* (neueres Dawarich-Release verfügbar; nur Anzeige) |
 
 Funktionen, die dein Server nicht anbietet (z. B. Familie oder Fotos), werden erkannt und automatisch abgeschaltet.
 
@@ -95,13 +95,14 @@ Einstellungen → Geräte & Dienste → Companion for Dawarich → *Konfiguriere
 - **Besuche in Zonen bestätigen** *(standardmäßig aus)*: vorgeschlagene Besuche in einer Home-Assistant-Zone werden bestätigt und nach der Zone benannt.
 - **Entfernung für Reisen** (Standard 100 km): weiter als diese Entfernung vom Standort von Home Assistant gilt als Reise.
 - **Strecke in die Langzeitstatistik** *(standardmäßig an)*: siehe [Langzeitstatistik](#langzeitstatistik).
-- **Diese Tracker an Dawarich senden** *(experimentell, standardmäßig aus)* und der **Mindestabstand** zwischen gesendeten Punkten (Standard 30 m). Kein Gerät weiterleiten, das schon per App an Dawarich sendet. Verwendet wird der Zeitpunkt, zu dem der Tracker die Position gemessen hat, wenn er ihn meldet (`last_seen`, `last_timestamp`, `timestamp`); Akku, Geschwindigkeit, Höhe und Genauigkeit werden mitgesendet. Der Diagnose-Sensor *Weiterleitung* zeigt den Status pro Tracker, und solange ein weitergeleiteter Tracker nicht verfügbar ist, erscheint ein Reparatur-Hinweis.
+- **Diese Tracker an Dawarich senden** *(experimentell, standardmäßig aus)* und der **Mindestabstand** zwischen gesendeten Punkten (Standard 30 m). Kein Gerät weiterleiten, das schon per App an Dawarich sendet. Verwendet wird der Zeitpunkt, zu dem der Tracker die Position gemessen hat, wenn er ihn meldet (`last_seen`, `last_timestamp`, `timestamp`); Akku, Geschwindigkeit, Höhe und Genauigkeit werden mitgesendet (`velocity`, wie OwnTracks es meldet, wird von km/h in m/s umgerechnet). Der Diagnose-Sensor *Weiterleitung* zeigt den Status pro Tracker, und solange ein weitergeleiteter Tracker nicht verfügbar ist, erscheint ein Reparatur-Hinweis.
 
 ## Wie die Daten aktualisiert werden
 
 - **Im Abfrageintervall:** Statistik, neuester Punkt, Besuche, Fahrten von heute und gestern, Familien-Standorte.
 - **Alle 30 Minuten:** die Punkte der letzten 24 Stunden (schlank) für die Tracking-Qualität.
 - **Stündlich:** Aufenthalte pro Land, Insights, Jahresrückblick, Orte, Fotos; auf Reisen die Punkte seit Reisebeginn.
+- **Zweimal täglich:** das neueste Dawarich-Release auf GitHub (`api.github.com`) für die Update-Entität *Dawarich-Server* – Entität deaktivieren, um das abzuschalten. Dawarich selbst aktualisierst du weiter selbst (Docker, Add-on).
 - **Einmal täglich:** *Heute vor …* und die Langzeitstatistik (Insights aller Jahre).
 - Bei `429` wartet die Integration so lange, wie Dawarich verlangt (`Retry-After`). Endpunkte mit `404` werden bis zum nächsten Neustart nicht mehr abgefragt.
 - Dawarich hat keinen Push-Kanal – alles läuft über Abfragen.

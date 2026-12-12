@@ -155,6 +155,11 @@
           }
         }
       }
+    },
+    "update": {
+      "server_update": {
+        "default": "mdi:server"
+      }
     }
   },
   "services": {

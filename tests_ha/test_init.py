@@ -273,12 +273,12 @@ async def test_forwarding(hass: HomeAssistant, fake: FakeClient) -> None:
     last_seen = dt_util.utcnow() - timedelta(minutes=10)
     hass.states.async_set(
         "device_tracker.car", "not_home",
-        {"latitude": 50.1, "longitude": 8.1, "battery": 77, "velocity": 12, "last_seen": int(last_seen.timestamp())},
+        {"latitude": 50.1, "longitude": 8.1, "battery": 77, "velocity": 36, "last_seen": int(last_seen.timestamp())},
     )
     await hass.async_block_till_done()
     assert len(sent) == 1 and sensor().state == "ok"
     props = sent[0]["properties"]
-    assert props["battery_level"] == 0.77 and props["speed"] == 12
+    assert props["battery_level"] == 0.77 and props["speed"] == 10.0
     assert props["timestamp"].startswith(last_seen.replace(microsecond=0).isoformat()[:16])
 
     hass.states.async_set("device_tracker.car", "unavailable", {})
@@ -291,3 +291,19 @@ async def test_forwarding(hass: HomeAssistant, fake: FakeClient) -> None:
     await hass.async_block_till_done()
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
     assert sensor().state == "no_location" and len(sent) == 1
+
+
+async def test_server_update(hass: HomeAssistant, fake: FakeClient) -> None:
+    from custom_components.dawarich_companion.update import clean_version  # noqa: PLC0415
+
+    release = {"version": "1.23.0", "url": "https://github.com/Freika/dawarich/releases/tag/1.23.0", "notes": "Notes"}
+    with patch("custom_components.dawarich_companion.update.async_fetch_latest_release", return_value=release):
+        entry = await _setup(hass, {})
+        await hass.async_block_till_done()
+    state = _state(hass, entry, "update", "server_update")
+    assert state.state == "on"
+    assert state.attributes["installed_version"] == "1.22.0"
+    assert state.attributes["latest_version"] == "1.23.0"
+    assert state.attributes["release_url"].endswith("1.23.0")
+    assert not state.attributes["supported_features"] & 1  # display only, no install
+    assert clean_version("v1.22.1") == "1.22.1" and clean_version("") is None

@@ -77,7 +77,7 @@ Each Dawarich account (e.g. each family member with their own key) is added as i
 | On this day | *On this day* – where you were on today's date in earlier years (all years as attribute, refreshed once a day) |
 | Events | *Place* (arrived, left), *Country, city & trip* (country_changed, city_changed, trip_started, trip_ended) |
 | Experimental | *Family* trackers for members who share their location, *Latest photo* (Immich / Photoprism through Dawarich) |
-| Diagnostic | *Server* (connectivity), *Server version* |
+| Diagnostic | *Server* (connectivity), *Server version*, update entity *Dawarich server* (newer Dawarich release available; display only) |
 
 Features your server does not offer (e.g. family or photos) are detected and switched off automatically.
 
@@ -95,13 +95,14 @@ Settings → Devices & services → Companion for Dawarich → *Configure*:
 - **Confirm visits in zones** *(off by default)*: suggested visits inside a Home Assistant zone are confirmed and named after the zone.
 - **Trip distance** (default 100 km): farther than this from Home Assistant's home location counts as a trip.
 - **Distance in long-term statistics** *(on by default)*: see [Long-term statistics](#long-term-statistics).
-- **Send these trackers to Dawarich** *(experimental, off by default)* and the **minimum distance** between sent points (default 30 m). Do not forward a device that already sends to Dawarich through an app. The time the tracker measured a position is used when it reports one (`last_seen`, `last_timestamp`, `timestamp`); battery, speed, altitude and accuracy are sent along. The diagnostic sensor *Forwarding* shows the status per tracker, and a repair notice appears while a forwarded tracker is unavailable.
+- **Send these trackers to Dawarich** *(experimental, off by default)* and the **minimum distance** between sent points (default 30 m). Do not forward a device that already sends to Dawarich through an app. The time the tracker measured a position is used when it reports one (`last_seen`, `last_timestamp`, `timestamp`); battery, speed, altitude and accuracy are sent along (`velocity`, as OwnTracks reports it, is converted from km/h to m/s). The diagnostic sensor *Forwarding* shows the status per tracker, and a repair notice appears while a forwarded tracker is unavailable.
 
 ## How data is updated
 
 - **Every update interval:** statistics, newest point, visits, tracks of today and yesterday, family locations.
 - **Every 30 minutes:** the points of the last 24 hours (slim) for the tracking quality.
 - **Every hour:** residency, insights, digest, places, photos; while on a trip, the points since the trip began.
+- **Twice a day:** the newest Dawarich release on GitHub (`api.github.com`) for the update entity *Dawarich server* – disable the entity to turn this off. Updating Dawarich itself stays with you (Docker, add-on).
 - **Once a day:** *on this day* and the long-term statistics (insights of every year).
 - On `429` the integration waits as long as Dawarich asks (`Retry-After`). Endpoints that answer `404` are not asked again until the next restart.
 - Dawarich has no push channel – everything is polling.

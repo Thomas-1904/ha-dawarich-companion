@@ -235,6 +235,11 @@
           }
         }
       }
+    },
+    "update": {
+      "server_update": {
+        "name": "Dawarich server"
+      }
     }
   },
   "selector": {

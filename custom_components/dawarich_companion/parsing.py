@@ -778,6 +778,11 @@ def forward_point(attrs: dict[str, Any], fallback: datetime, now: datetime) -> d
                 return value
         return None
 
+    # Overland wants m/s. "speed" is m/s (Companion app, GPSLogger); "velocity" is km/h
+    # (OwnTracks reports vel in km/h and Home Assistant copies it unchanged).
+    speed = first("speed")
+    if speed is None and (kmh := first("velocity")) is not None:
+        speed = round(kmh / 3.6, 2)
     battery = first("battery_level", "battery")
     return {
         "latitude": lat,
@@ -786,6 +791,6 @@ def forward_point(attrs: dict[str, Any], fallback: datetime, now: datetime) -> d
         "accuracy": first("gps_accuracy", "horizontal_accuracy", "accuracy"),
         "vertical_accuracy": first("vertical_accuracy"),
         "altitude": first("altitude"),
-        "speed": first("speed", "velocity"),
+        "speed": speed,
         "battery": None if battery is None else int(round(battery)),
     }

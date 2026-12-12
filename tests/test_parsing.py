@@ -312,8 +312,8 @@ def test_zone_for_and_statistics():
 def test_forward_point():
     now = _t(12)
     base = {"latitude": 51.0, "longitude": 7.0}
-    p = parsing.forward_point({**base, "battery": 80, "velocity": 3.5, "gps_accuracy": 8, "vertical_accuracy": 4}, _t(11), now)
-    assert p["when"] == _t(11) and p["battery"] == 80 and p["speed"] == 3.5 and p["accuracy"] == 8 and p["vertical_accuracy"] == 4
+    p = parsing.forward_point({**base, "battery": 80, "velocity": 36, "gps_accuracy": 8, "vertical_accuracy": 4}, _t(11), now)
+    assert p["when"] == _t(11) and p["battery"] == 80 and p["speed"] == 10.0 and p["accuracy"] == 8 and p["vertical_accuracy"] == 4
     assert parsing.forward_point({**base, "last_seen": int(_t(10).timestamp())}, _t(11), now)["when"] == _t(10)
     assert parsing.forward_point({**base, "last_timestamp": int(_t(9).timestamp() * 1000)}, _t(11), now)["when"] == _t(9)
     assert parsing.forward_point({**base, "timestamp": _t(8).isoformat()}, _t(11), now)["when"] == _t(8)
@@ -322,6 +322,8 @@ def test_forward_point():
     ahead = now + parsing.timedelta(hours=2)
     assert parsing.forward_point({**base, "last_seen": ahead.isoformat()}, _t(11), now)["when"] == _t(11)
     assert parsing.forward_point({**base, "battery_level": 55, "speed": 1}, _t(11), now)["battery"] == 55
+    # "speed" (m/s) wins over "velocity" (km/h, OwnTracks)
+    assert parsing.forward_point({**base, "speed": 2, "velocity": 36}, _t(11), now)["speed"] == 2
     assert parsing.forward_point({"source_type": "router"}, _t(11), now) is None
     f = parsing.overland_feature(51.0, 7.0, _t(1), "x", vertical_accuracy=3)
     assert f["properties"]["vertical_accuracy"] == 3

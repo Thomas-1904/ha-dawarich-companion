@@ -6,6 +6,12 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+### ✨ Added
+- **Update entity *Dawarich server*:** shows when a newer Dawarich release is available, with release notes and a link (checked twice a day on GitHub). Display only – updating Dawarich stays with you. Disable the entity to turn the check off.
+
+### 🐛 Fixed
+- **Forwarded speed from OwnTracks was 3.6× too high:** `velocity` (km/h) is now converted to m/s; `speed` (m/s) is used as is and takes precedence.
+
 ## 2026.12.10 – 2026-12-12
 
 ### ✨ Added
