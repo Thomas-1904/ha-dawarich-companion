@@ -235,3 +235,18 @@ async def test_install_sentences(hass: HomeAssistant, fake: FakeClient) -> None:
     assert Path(written[0]).read_text(encoding="utf-8").startswith("# Companion for Dawarich")
     both = await async_install_sentences(hass, ["de", "en"])
     assert len(both) == 2 and all(Path(p).is_file() for p in both)
+
+
+async def test_refresh_installed_sentences(hass: HomeAssistant, fake: FakeClient) -> None:
+    from custom_components.dawarich_companion.sentences import (  # noqa: PLC0415
+        async_install_sentences,
+        async_refresh_installed_sentences,
+    )
+
+    assert await async_refresh_installed_sentences(hass) == []  # nothing installed: nothing created
+    assert not Path(hass.config.path("custom_sentences", "de", "dawarich_companion.yaml")).exists()
+    [path] = await async_install_sentences(hass, ["de"])
+    Path(path).write_text("old", encoding="utf-8")
+    assert await async_refresh_installed_sentences(hass) == [path]
+    assert Path(path).read_text(encoding="utf-8").startswith("# Companion for Dawarich")
+    assert await async_refresh_installed_sentences(hass) == []  # already current

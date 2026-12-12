@@ -203,7 +203,7 @@ response_variable: result   # positions_found, points_sent
 
 ## Sprachassistent (Assist)
 
-**Fertige Sätze (Deutsch und Englisch)** – auch mit dem lokalen Home-Assistant-Agenten, ganz ohne KI. Einmal die Aktion **Assist-Sätze installieren** (`dawarich_companion.install_sentences`, nur Administratoren) ausführen: Sie kopiert [die Sätze](custom_components/dawarich_companion/sentences) nach `<config>/custom_sentences/<Sprache>/` und lädt Assist neu. Nach einem Update erneut ausführen, um neue Sätze zu bekommen. Dann zum Beispiel fragen:
+**Fertige Sätze (Deutsch und Englisch)** – auch mit dem lokalen Home-Assistant-Agenten, ganz ohne KI. Einmal die Aktion **Assist-Sätze installieren** (`dawarich_companion.install_sentences`, nur Administratoren) ausführen: Sie kopiert [die Sätze](custom_components/dawarich_companion/sentences) nach `<config>/custom_sentences/<Sprache>/` und lädt Assist neu. Nach einem Update werden installierte Satzdateien automatisch aktualisiert. Dann zum Beispiel fragen:
 
 - „Wo bin ich gerade?“
 - „Wie viele Kilometer bin ich diese Woche gefahren?“ (heute, gestern, diese Woche, diesen Monat, dieses Jahr)

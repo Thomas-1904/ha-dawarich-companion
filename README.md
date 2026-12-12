@@ -205,7 +205,7 @@ From your own cards: `hass.callWS({type: "call_service", domain: "dawarich_compa
 
 ## Voice assistant (Assist)
 
-**Ready-made sentences (English and German)** – also with the local Home Assistant agent, no AI needed. Run the action **Install Assist sentences** (`dawarich_companion.install_sentences`, admins only) once: it copies [the sentences](custom_components/dawarich_companion/sentences) to `<config>/custom_sentences/<language>/` and reloads Assist. Run it again after an update to get new sentences. Then ask for example:
+**Ready-made sentences (English and German)** – also with the local Home Assistant agent, no AI needed. Run the action **Install Assist sentences** (`dawarich_companion.install_sentences`, admins only) once: it copies [the sentences](custom_components/dawarich_companion/sentences) to `<config>/custom_sentences/<language>/` and reloads Assist. Installed sentence files are refreshed automatically after an update. Then ask for example:
 
 - "Where am I?"
 - "How far did I drive this week?" (today, yesterday, this week, this month, this year)

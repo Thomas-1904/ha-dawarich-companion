@@ -158,13 +158,25 @@ class DawarichMapCard extends HTMLElement {
     return `<svg viewBox="0 0 320 320" class="svg">${lines.map((l) => `<polyline fill="none" stroke="${l.c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${l.p.map((p) => X(p[1]).toFixed(1) + "," + Y(p[0]).toFixed(1)).join(" ")}"/>`).join("")}${dots.map((p) => `<circle cx="${X(p[1]).toFixed(1)}" cy="${Y(p[0]).toFixed(1)}" r="5" fill="var(--primary-text-color)"/>`).join("")}</svg>`;
   }
 
+  /** Newest Dawarich point from the "Last point" sensor (it carries tracker_id and coordinates). */
+  _lastPosition() {
+    const states = (this._hass && this._hass.states) || {};
+    const s = Object.values(states).find(
+      (x) => x.entity_id.startsWith("sensor.") && x.attributes && x.attributes.tracker_id !== undefined && x.attributes.latitude != null && x.attributes.longitude != null
+    );
+    return s ? [Number(s.attributes.latitude), Number(s.attributes.longitude)] : null;
+  }
+
   /** <ha-map> auto-fits only to entities, so ask it to fit the routes and visits (its public fitBounds). */
   _fit(paths) {
     const map = this._map;
     const pts = paths.flatMap((p) => p.points.map((x) => x.point));
     if (!map) return;
     if (!pts.length) {
-      if (map.fitMap) map.fitMap();
+      // nothing on this day: show the last known position instead of home
+      const last = this._lastPosition();
+      if (last && typeof map.setView === "function") map.setView(last, 13);
+      else if (map.fitMap) map.fitMap();
       return;
     }
     const go = () => {

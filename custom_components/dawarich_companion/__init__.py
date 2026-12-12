@@ -29,6 +29,7 @@ from .const import (
 )
 from .coordinator import DawarichConfigEntry, DawarichCoordinator
 from .forward import PointForwarder
+from .sentences import async_refresh_installed_sentences
 from .services import async_setup_services
 
 PLATFORMS: list[Platform] = [
@@ -59,11 +60,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
+SENTENCES_CHECKED = f"{DOMAIN}_sentences_checked"
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: DawarichConfigEntry) -> bool:
     """Set up one Dawarich account."""
     verify_ssl = entry.data.get(CONF_VERIFY_SSL, True)
     session = async_get_clientsession(hass, verify_ssl=verify_ssl)
     client = DawarichClient(session, entry.data[CONF_URL], entry.data[CONF_API_KEY], verify_ssl)
+    if not hass.data.get(SENTENCES_CHECKED):
+        hass.data[SENTENCES_CHECKED] = True
+        entry.async_create_background_task(hass, async_refresh_installed_sentences(hass), f"{DOMAIN} sentences")
     coordinator = DawarichCoordinator(hass, entry, client)
     await coordinator.async_load_store()
     await coordinator.async_config_entry_first_refresh()

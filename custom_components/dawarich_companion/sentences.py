@@ -38,3 +38,27 @@ async def async_install_sentences(hass: HomeAssistant, languages: list[str] | No
         await hass.services.async_call("conversation", "reload", blocking=True)
     _LOGGER.info("Installed Assist sentences: %s", ", ".join(written))
     return written
+
+
+async def async_refresh_installed_sentences(hass: HomeAssistant) -> list[str]:
+    """After an update: bring sentence files the user installed earlier up to date.
+
+    Only files that already exist are touched – nothing is created unasked.
+    """
+
+    def _refresh() -> list[str]:
+        updated = []
+        for lang in available_languages():
+            target = Path(hass.config.path("custom_sentences", lang, FILE_NAME))
+            source = SOURCE / lang / FILE_NAME
+            if target.is_file() and target.read_bytes() != source.read_bytes():
+                shutil.copyfile(source, target)
+                updated.append(str(target))
+        return updated
+
+    updated = await hass.async_add_executor_job(_refresh)
+    if updated:
+        if hass.services.has_service("conversation", "reload"):
+            await hass.services.async_call("conversation", "reload", blocking=True)
+        _LOGGER.info("Updated Assist sentences: %s", ", ".join(updated))
+    return updated

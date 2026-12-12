@@ -6,6 +6,10 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+### 🔧 Changed
+- **Assist sentences stay up to date:** after an update, sentence files you installed with *Install Assist sentences* are refreshed automatically (and Assist reloaded). Nothing is created if you never installed them.
+- **Map card:** a day without routes or visits shows your last known position instead of Home Assistant's home location.
+
 ## 2026.12.9 – 2026-12-11
 
 ### ✨ Added
