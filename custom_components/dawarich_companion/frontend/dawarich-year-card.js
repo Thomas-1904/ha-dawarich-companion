@@ -9,7 +9,7 @@
  *   config_entry_id  only with several Dawarich accounts
  */
 (() => {
-const CARD_VERSION = "2026.12.10";
+const CARD_VERSION = "2026.12.11";
 const DOMAIN = "dawarich_companion";
 const ALL = ["summary", "months", "heatmap", "passport", "travel", "records", "on_this_day"];
 const PAL = ["#0a84ff", "#f59e0b", "#8b5cf6", "#14b8a6", "#ef4444", "#6366f1", "#84cc16", "#06b6d4", "#a16207"];

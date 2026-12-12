@@ -6,6 +6,8 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+## 2026.12.11 – 2026-12-12
+
 ### ✨ Added
 - **Update entity *Dawarich server*:** shows when a newer Dawarich release is available, with release notes and a link (checked twice a day on GitHub). Display only – updating Dawarich stays with you. Disable the entity to turn the check off.
 
