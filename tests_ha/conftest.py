@@ -19,3 +19,10 @@ def skip_http_frontend(hass):
     hass.config.components.update({"http", "frontend"})
     with patch("custom_components.dawarich_companion.async_setup", return_value=True):
         yield
+
+
+@pytest.fixture(autouse=True)
+def no_release_check():
+    """The update entity would ask GitHub; tests have no network."""
+    with patch("custom_components.dawarich_companion.update.async_fetch_latest_release", return_value=None):
+        yield
