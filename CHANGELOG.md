@@ -6,6 +6,8 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+## 2026.12.10 – 2026-12-12
+
 ### ✨ Added
 - **Forwarding status:** a diagnostic sensor *Forwarding* (only when trackers are forwarded) shows per tracker whether the last send worked (ok / error / tracker unavailable / no coordinates), with counts and the last error.
 - **Repair notice** while a forwarded tracker is unavailable – it disappears by itself when the tracker is back. Trackers without coordinates (router or Wi-Fi based) are named in the log once.
