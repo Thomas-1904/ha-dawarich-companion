@@ -307,3 +307,27 @@ async def test_server_update(hass: HomeAssistant, fake: FakeClient) -> None:
     assert state.attributes["release_url"].endswith("1.23.0")
     assert not state.attributes["supported_features"] & 1  # display only, no install
     assert clean_version("v1.22.1") == "1.22.1" and clean_version("") is None
+
+
+async def test_presence_unusable(hass: HomeAssistant, fake: FakeClient) -> None:
+    from homeassistant.helpers import issue_registry as ir  # noqa: PLC0415
+
+    entry = await _setup(hass, {CONF_PRESENCE_ENTITY: "device_tracker.phone"})
+    coordinator = entry.runtime_data
+    issue_id = f"presence_unusable_{entry.entry_id}"
+    # A tracker that lost its coordinates (state unknown): no notice during the first hour ...
+    hass.states.async_set("device_tracker.phone", "unknown", {"last_latitude": EGYPT[0]})
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    # ... then a repair notice, and no stationary evidence from it.
+    coordinator._presence_bad_since = dt_util.utcnow() - timedelta(hours=2)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    assert _state(hass, entry, "binary_sensor", "tracking_active").attributes["stationary_source"] != "entity"
+    # Coordinates are back: the notice disappears.
+    hass.states.async_set("device_tracker.phone", "not_home", {"latitude": EGYPT[0], "longitude": EGYPT[1], "gps_accuracy": 10})
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None

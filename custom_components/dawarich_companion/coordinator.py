@@ -85,6 +85,7 @@ TRIP_SEARCH_PAGES = 5
 TRIP_PAGE_SIZE = 2000
 MAX_TRIPS_STORED = 300
 MIN_TRIP = timedelta(hours=3)
+PRESENCE_GRACE = timedelta(hours=1)
 STORE_VERSION = 1
 MIN_SERVER_VERSION = (1, 0)
 
@@ -155,6 +156,7 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         self._confirm_tried: set[Any] = set()
         self._stats_day: Any = None
         self._skip_delay_once = False
+        self._presence_bad_since: datetime | None = None
         self._store: Store[dict[str, Any]] = Store(hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}")
 
     async def async_load_store(self) -> None:
@@ -287,6 +289,7 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
             self._presence(),
             visits,
         )
+        self._check_presence(now, stale_hours)
 
         data = DawarichData(
             stats=stats if isinstance(stats, dict) else None,
@@ -518,6 +521,40 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
             # last_reported moves on every report, even when a phone lying still sends the same position
             "updated": getattr(state, "last_reported", None) or state.last_updated,
         }
+
+    def _check_presence(self, now: datetime, stale_hours: float) -> None:
+        """Repair notice when the presence entity gives no usable position for an hour.
+
+        Without it the stationary check silently falls back to visits, and a phone lying still at
+        home can raise a false "tracking stopped" notice.
+        """
+        entity_id = self.config_entry.options.get(CONF_PRESENCE_ENTITY)
+        issue_id = f"presence_unusable_{self.config_entry.entry_id}"
+        presence = self._presence() if entity_id else None
+        usable = (
+            not entity_id
+            or presence is not None
+            and presence["latitude"] is not None
+            and presence["longitude"] is not None
+            and presence["updated"] is not None
+            and now - presence["updated"] <= timedelta(hours=stale_hours)
+        )
+        if usable:
+            self._presence_bad_since = None
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        if self._presence_bad_since is None:
+            self._presence_bad_since = now
+        if now - self._presence_bad_since >= PRESENCE_GRACE:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="presence_unusable",
+                translation_placeholders={"entity": entity_id},
+            )
 
     def _update_repair(self, data: DawarichData, now: datetime) -> None:
         """Raise or clear the repair issue when tracking stopped."""

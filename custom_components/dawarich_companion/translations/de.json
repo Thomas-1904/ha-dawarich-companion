@@ -494,6 +494,10 @@
     "forward_unavailable": {
       "title": "Tracker für Dawarich nicht verfügbar",
       "description": "**{entity}** ist nicht verfügbar, daher können seine Positionen nicht an Dawarich gesendet werden. Prüfe das Gerät oder seine Integration. Der Hinweis verschwindet von selbst, sobald der Tracker wieder verfügbar ist."
+    },
+    "presence_unusable": {
+      "title": "Gerät für die Vor-Ort-Prüfung liefert keine Position",
+      "description": "**{entity}** (Option *Prüfung „noch vor Ort“*) liefert gerade keine brauchbare Position – keine Koordinaten oder länger als die Ausfallzeit nicht aktualisiert. Stillstand kann dann nicht bestätigt werden, und ein ruhig liegendes Handy kann einen falschen Hinweis *Tracking ausgefallen* auslösen.\n\nWähle eine Entität mit GPS-Koordinaten, am besten den Geräte-Tracker der Companion-App auf dem Handy, mit dem du trackst. Dieser Hinweis verschwindet von selbst, sobald die Entität wieder eine Position meldet."
     }
   }
 }

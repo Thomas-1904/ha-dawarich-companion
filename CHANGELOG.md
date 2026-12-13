@@ -6,6 +6,9 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+### ✨ Added
+- **Repair notice when the *Still-there check* entity gives no position** (no coordinates or not updated for longer than the stale time, for over an hour) – for example a Find My Device tracker that lost its location. Before, standing still could then not be confirmed and a phone lying still at home raised a false *tracking stopped* notice.
+
 ## 2026.12.11 – 2026-12-12
 
 ### ✨ Added

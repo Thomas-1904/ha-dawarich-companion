@@ -494,6 +494,10 @@
     "forward_unavailable": {
       "title": "Tracker for Dawarich unavailable",
       "description": "**{entity}** is unavailable, so its positions cannot be sent to Dawarich. Check the device or its integration. This notice disappears by itself when the tracker is available again."
+    },
+    "presence_unusable": {
+      "title": "Presence check entity gives no position",
+      "description": "**{entity}** (option *Still-there check*) currently reports no usable position – no coordinates, or not updated for longer than the stale time. Standing still can then not be confirmed, and a phone lying still may raise a false *tracking stopped* notice.\n\nChoose an entity that reports GPS coordinates, ideally the Companion app's device tracker of the phone you track with. This notice disappears by itself when the entity reports a position again."
     }
   }
 }
