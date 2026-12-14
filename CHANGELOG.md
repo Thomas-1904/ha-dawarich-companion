@@ -6,6 +6,8 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+## 2026.12.12 – 2026-12-14
+
 ### ✨ Added
 - **Flights from AirTrail:** flights Dawarich syncs from your AirTrail instance now count as trips – in *Distance today*, *Last trip* (mode *flying*, new attribute `flight` with route, airline and flight number) and the map card (drawn as an arc, tooltip with the route). Tracks recorded during a flight are not counted twice, and the time in the air is no longer a gap for *Tracking quality*. *CO₂ this year* and the year review use the real flight distances instead of a guess from the time in the air (attribute `by_mode.flying.flights` = number of flights), and the year review lists the year's flights (`flights`). The year card has a new section **Flights** (route, date, flight number, distance, CO₂). Uses Dawarich's `/api/v1/flights`; servers without it simply skip flights.
 - **Repair notice when the *Still-there check* entity gives no position** (no coordinates or not updated for longer than the stale time, for over an hour) – for example a Find My Device tracker that lost its location. Before, standing still could then not be confirmed and a phone lying still at home raised a false *tracking stopped* notice.
