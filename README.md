@@ -38,7 +38,7 @@ The integration talks to Dawarich **only through its public REST API (`/api/v1`)
 - 🩺 **Tracking watchdog** – quality rating, largest gap, upload delay and a repair notice when your tracking app stops sending – but not while you are just standing still
 - 🧳 **Trips** – detected automatically when you are far from home: destination, countries, days, events and a trips calendar
 - 🔔 **Events** – arrived / left a place, country or city changed – for your own automations
-- 🧩 **Three cards** included, registered automatically: a day *timeline*, a *year in review* (stats, months, heatmap, passport, travel modes, CO₂, records, on this day) and a *map* of the day's routes
+- 🧩 **Three cards** included, registered automatically: a day *timeline*, a *year in review* (stats, months, heatmap, passport, travel modes, CO₂, flights, records, on this day) and a *map* of the day's routes
 - 📈 **Long-term statistics** – the distance of every year in Home Assistant's own statistics and history graphs
 - 🗣️ **Assist** – ask where you are, how far you went, where you were and about your trip
 - 🗓️ **Every year since your first point** – year review, all-time records and *on this day* in earlier years
@@ -129,7 +129,7 @@ title: My year            # optional
 year: 2025                # optional, default: this year
 show_year_picker: true    # switch between all years with data
 header: false            # hide the heading row (title and year)
-sections: [summary, months, heatmap, passport, travel, records, on_this_day]   # travel includes the CO₂ estimate
+sections: [summary, months, heatmap, passport, travel, flights, records, on_this_day]   # travel includes the CO₂ estimate, flights needs AirTrail
 config_entry_id: …        # only with more than one account
 ```
 

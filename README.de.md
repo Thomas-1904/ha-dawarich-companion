@@ -38,7 +38,7 @@ Die Integration spricht mit Dawarich **ausschließlich über die öffentliche RE
 - 🩺 **Tracking-Wächter** – Qualitätsbewertung, größte Lücke, Upload-Verzögerung und ein Reparatur-Hinweis, wenn die Tracking-App nichts mehr sendet – aber nicht, wenn du nur stillstehst
 - 🧳 **Reisen** – automatisch erkannt, wenn du weit von zu Hause bist: Ziel, Länder, Tage, Ereignisse und ein Reise-Kalender
 - 🔔 **Ereignisse** – Ort erreicht/verlassen, Land oder Stadt gewechselt – für eigene Automationen
-- 🧩 **Drei Karten** inklusive, werden automatisch geladen: *Timeline* eines Tages, *Jahresrückblick* (Zahlen, Monate, Heatmap, Länderpass, Verkehrsmittel, CO₂, Rekorde, Heute vor …) und eine *Karte* mit den Wegen des Tages
+- 🧩 **Drei Karten** inklusive, werden automatisch geladen: *Timeline* eines Tages, *Jahresrückblick* (Zahlen, Monate, Heatmap, Länderpass, Verkehrsmittel, CO₂, Flüge, Rekorde, Heute vor …) und eine *Karte* mit den Wegen des Tages
 - 📈 **Langzeitstatistik** – die Strecke aller Jahre in den Statistik- und Verlaufskarten von Home Assistant
 - 🗣️ **Assist** – frag, wo du bist, wie weit du gekommen bist, wo du warst und nach deiner Reise
 - 🗓️ **Jedes Jahr seit dem ersten Punkt** – Jahresrückblick, Rekorde über alle Jahre und *Heute vor …* in früheren Jahren
@@ -129,7 +129,7 @@ title: Mein Jahr          # optional
 year: 2025                # optional, Standard: dieses Jahr
 show_year_picker: true    # zwischen allen Jahren mit Daten wechseln
 header: false            # Kopfzeile (Titel und Jahr) ausblenden
-sections: [summary, months, heatmap, passport, travel, records, on_this_day]   # travel enthält die CO₂-Schätzung
+sections: [summary, months, heatmap, passport, travel, flights, records, on_this_day]   # travel enthält die CO₂-Schätzung, flights braucht AirTrail
 config_entry_id: …        # nur bei mehreren Konten
 ```
 

@@ -667,6 +667,7 @@ def year_review(
                 "from": f["flight"]["from"],
                 "to": f["flight"]["to"],
                 "number": f["flight"]["number"],
+                "airline": f["flight"]["airline"],
                 "km": f["km"],
             }
             for f in flights or []

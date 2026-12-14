@@ -5,18 +5,18 @@
  *   header           false hides the heading row (to put the card under your own heading)
  *   year             fixed year (default: current year, the picker can switch)
  *   show_year_picker true/false (default true)
- *   sections         list, default all: summary, months, heatmap, passport, travel, records, on_this_day
+ *   sections         list, default all: summary, months, heatmap, passport, travel, flights, records, on_this_day
  *   config_entry_id  only with several Dawarich accounts
  */
 (() => {
 const CARD_VERSION = "2026.12.11";
 const DOMAIN = "dawarich_companion";
-const ALL = ["summary", "months", "heatmap", "passport", "travel", "records", "on_this_day"];
+const ALL = ["summary", "months", "heatmap", "passport", "travel", "flights", "records", "on_this_day"];
 const PAL = ["#0a84ff", "#f59e0b", "#8b5cf6", "#14b8a6", "#ef4444", "#6366f1", "#84cc16", "#06b6d4", "#a16207"];
 const MODES = { driving: ["mdi:car", "#0a84ff"], cycling: ["mdi:bike", "#34a866"], walking: ["mdi:walk", "#f59e0b"], running: ["mdi:run", "#e20074"], flying: ["mdi:airplane", "#8b5cf6"], train: ["mdi:train", "#14b8a6"], bus: ["mdi:bus", "#06b6d4"], unknown: ["mdi:map-marker-path", "#94a3b8"] };
 const T = {
-  en: { title: "Year in review", loading: "Loading …", error: "Could not load data", km: "Kilometres", countries: "Countries", cities: "Cities", active: "Days on the move", earth: "of Earth's circumference", yoy: "distance vs. last year", months: "Months", heatmap: "Every day", less: "less", more: "more", passport: "Passport", days: "days", day: "day", new: "new", firstTime: "First time", travel: "How you travel", hours: "h", topPlaces: "Most time spent in", records: "Records", farthest: "Farthest day", busiest: "Busiest month", streak: "Longest streak", bestYear: "Best year", mostCountries: "Most countries", allTime: "All time", otd: "On this day", yearsAgo: (n) => (n === 1 ? "1 year ago" : `${n} years ago`), noOtd: "Nothing recorded on this date in earlier years.", morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night", empty: "No data for this year.", co2: "CO₂ estimate", co2Note: "estimated from time per travel mode", kg: "kg", t: "t", modes: { driving: "Car", cycling: "Bike", walking: "Walk", running: "Run", flying: "Flight", train: "Train", bus: "Bus", unknown: "Other" } },
-  de: { title: "Jahresrückblick", loading: "Lade …", error: "Daten konnten nicht geladen werden", km: "Kilometer", countries: "Länder", cities: "Städte", active: "Tage in Bewegung", earth: "des Erdumfangs", yoy: "Strecke zum Vorjahr", months: "Monate", heatmap: "Jeder Tag", less: "weniger", more: "mehr", passport: "Länderpass", days: "Tage", day: "Tag", new: "neu", firstTime: "Zum ersten Mal", travel: "So bist du unterwegs", hours: "Std.", topPlaces: "Meiste Zeit verbracht in", records: "Rekorde", farthest: "Weitester Tag", busiest: "Stärkster Monat", streak: "Längste Serie", bestYear: "Bestes Jahr", mostCountries: "Meiste Länder", allTime: "Alle Jahre", otd: "Heute vor …", yearsAgo: (n) => (n === 1 ? "vor 1 Jahr" : `vor ${n} Jahren`), noOtd: "An diesem Datum gibt es in früheren Jahren keine Besuche.", morning: "Morgens", afternoon: "Mittags", evening: "Abends", night: "Nachts", empty: "Keine Daten für dieses Jahr.", co2: "CO₂-Schätzung", co2Note: "geschätzt aus der Zeit pro Verkehrsmittel", kg: "kg", t: "t", modes: { driving: "Auto", cycling: "Rad", walking: "Zu Fuß", running: "Laufen", flying: "Flug", train: "Bahn", bus: "Bus", unknown: "Sonstiges" } },
+  en: { title: "Year in review", loading: "Loading …", error: "Could not load data", km: "Kilometres", countries: "Countries", cities: "Cities", active: "Days on the move", earth: "of Earth's circumference", yoy: "distance vs. last year", months: "Months", heatmap: "Every day", less: "less", more: "more", passport: "Passport", days: "days", day: "day", new: "new", firstTime: "First time", travel: "How you travel", hours: "h", topPlaces: "Most time spent in", records: "Records", farthest: "Farthest day", busiest: "Busiest month", streak: "Longest streak", bestYear: "Best year", mostCountries: "Most countries", allTime: "All time", otd: "On this day", yearsAgo: (n) => (n === 1 ? "1 year ago" : `${n} years ago`), noOtd: "Nothing recorded on this date in earlier years.", morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night", empty: "No data for this year.", co2: "CO₂ estimate", co2Note: "estimated from time per travel mode", co2NoteF: "flights with their real distance, the rest estimated", tod: "Time of day", flights: "Flights", flightN: (n) => (n === 1 ? "1 flight" : `${n} flights`), kg: "kg", t: "t", modes: { driving: "Car", cycling: "Bike", walking: "Walk", running: "Run", flying: "Flight", train: "Train", bus: "Bus", unknown: "Other" } },
+  de: { title: "Jahresrückblick", loading: "Lade …", error: "Daten konnten nicht geladen werden", km: "Kilometer", countries: "Länder", cities: "Städte", active: "Tage in Bewegung", earth: "des Erdumfangs", yoy: "Strecke zum Vorjahr", months: "Monate", heatmap: "Jeder Tag", less: "weniger", more: "mehr", passport: "Länderpass", days: "Tage", day: "Tag", new: "neu", firstTime: "Zum ersten Mal", travel: "So bist du unterwegs", hours: "Std.", topPlaces: "Meiste Zeit verbracht in", records: "Rekorde", farthest: "Weitester Tag", busiest: "Stärkster Monat", streak: "Längste Serie", bestYear: "Bestes Jahr", mostCountries: "Meiste Länder", allTime: "Alle Jahre", otd: "Heute vor …", yearsAgo: (n) => (n === 1 ? "vor 1 Jahr" : `vor ${n} Jahren`), noOtd: "An diesem Datum gibt es in früheren Jahren keine Besuche.", morning: "Morgens", afternoon: "Mittags", evening: "Abends", night: "Nachts", empty: "Keine Daten für dieses Jahr.", co2: "CO₂-Schätzung", co2Note: "geschätzt aus der Zeit pro Verkehrsmittel", co2NoteF: "Flüge mit echter Strecke, der Rest geschätzt", tod: "Tageszeit", flights: "Flüge", flightN: (n) => (n === 1 ? "1 Flug" : `${n} Flüge`), kg: "kg", t: "t", modes: { driving: "Auto", cycling: "Rad", walking: "Zu Fuß", running: "Laufen", flying: "Flug", train: "Bahn", bus: "Bus", unknown: "Sonstiges" } },
 };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -76,6 +76,12 @@ ha-card{padding:16px 0 8px;overflow:hidden}
 .sl span{display:inline-flex;align-items:center;gap:5px}.sl b{color:var(--dc-text)}
 .co{display:flex;align-items:baseline;gap:6px;margin:2px 0 10px;font-size:13px;color:var(--dc-sub)}.co b{font-size:26px;font-weight:750;color:var(--dc-text);letter-spacing:-.02em}.co span{margin-left:auto;font-size:11.5px}
 .sl ha-icon{--mdc-icon-size:16px}
+.sec .st+.sb{margin-top:0}
+.st.sub{margin-top:18px}
+.cr>span{display:flex;align-items:center;gap:6px}.cr>span ha-icon{--mdc-icon-size:16px;flex:none}
+.fs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.fs span{font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:99px;background:color-mix(in srgb,#8b5cf6 12%,transparent);color:var(--dc-text)}
+.fl{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--dc-line)}.fs+.fl{border-top:0}
+.fl span{font-size:12px;font-weight:700;color:#8b5cf6;white-space:nowrap}.fl b{font-size:14.5px;color:var(--dc-text);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}.fl b ha-icon{--mdc-icon-size:15px;color:#8b5cf6}.fl em{font-style:normal;font-size:12px;color:var(--dc-sub);white-space:nowrap}.fl i{grid-column:2/4;font-style:normal;font-size:12px;color:var(--dc-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .td{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;height:96px;align-items:end;margin-top:14px}
 .td div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%}
 .td i{width:100%;max-width:40px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#8b5cf6,var(--dc-accent));display:block;max-height:calc(100% - 32px);min-height:4px}
@@ -233,29 +239,44 @@ class DawarichYearCard extends HTMLElement {
       const M = Object.entries(d.travel_modes || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
       const tod = d.time_of_day || {};
       const cities = d.top_cities || [];
+      const TD = ["morning", "afternoon", "evening", "night"];
+      const row = (k, frac, val) => `<div class="cr"><span><ha-icon icon="${(MODES[k] || MODES.unknown)[0]}" style="color:${(MODES[k] || MODES.unknown)[1]}"></ha-icon>${esc(t.modes[k] || k)}</span><div><i style="width:${Math.max(2, frac * 100)}%;background:${(MODES[k] || MODES.unknown)[1]}"></i></div><b>${val}</b></div>`;
       if (M.length || cities.length || (d.co2 && d.co2.total_kg > 0)) {
         h += `<div class="sec"><div class="st">${t.travel}</div>`;
+        let first = true;
+        if (M.length) first = false;
+        const sub = (x) => { const r = `<div class="st${first ? "" : " sub"}">${x}</div>`; first = false; return r; };
         if (M.length) {
-          h += `<div class="sb">${M.map(([k, v]) => `<i style="flex:${v};background:${(MODES[k] || MODES.unknown)[1]}"></i>`).join("")}</div><div class="sl">${M.map(([k, v]) => `<span><ha-icon icon="${(MODES[k] || MODES.unknown)[0]}" style="color:${(MODES[k] || MODES.unknown)[1]}"></ha-icon>${esc(t.modes[k] || k)} <b>${this._fmt(v / 3600)} ${t.hours}</b></span>`).join("")}</div>`;
+          const mx = M[0][1];
+          h += M.map(([k, v]) => row(k, v / mx, `${this._fmt(v / 3600)} ${t.hours}`)).join("");
         }
-        const TD = ["morning", "afternoon", "evening", "night"];
         if (TD.some((k) => tod[k])) {
           const tm = Math.max(1, ...TD.map((k) => Number(tod[k]) || 0));
-          h += `<div class="td">${TD.map((k) => `<div><i style="height:${((Number(tod[k]) || 0) / tm) * 100}%"></i><b>${this._fmt(tod[k] || 0)} %</b><span>${t[k]}</span></div>`).join("")}</div>`;
+          h += sub(t.tod) + `<div class="td" style="margin-top:0;height:80px">${TD.map((k) => `<div><i style="height:${((Number(tod[k]) || 0) / tm) * 100}%"></i><b>${this._fmt(tod[k] || 0)} %</b><span>${t[k]}</span></div>`).join("")}</div>`;
         }
         const co2 = d.co2;
         if (co2 && co2.total_kg > 0) {
           const CM = Object.entries(co2.by_mode || {}).filter(([, v]) => v.kg > 0).sort((a, b) => b[1].kg - a[1].kg);
           const big = co2.total_kg >= 1000;
-          h += `<div class="st" style="margin-top:14px">${t.co2}</div><div class="co"><b>${big ? this._fmt(co2.total_kg / 1000, 1) : this._fmt(co2.total_kg)}</b> ${big ? t.t : t.kg}<span>${t.co2Note}</span></div>`;
-          if (CM.length) h += `<div class="sb">${CM.map(([k, v]) => `<i style="flex:${v.kg};background:${(MODES[k] || MODES.unknown)[1]}"></i>`).join("")}</div><div class="sl">${CM.map(([k, v]) => `<span><ha-icon icon="${(MODES[k] || MODES.unknown)[0]}" style="color:${(MODES[k] || MODES.unknown)[1]}"></ha-icon>${esc(t.modes[k] || k)} <b>${this._fmt(v.kg)} ${t.kg}</b></span>`).join("")}</div>`;
+          const kgf = (kg) => (kg >= 1000 ? `${this._fmt(kg / 1000, 1)} ${t.t}` : `${this._fmt(kg)} ${t.kg}`);
+          h += sub(t.co2) + `<div class="co"><b>${big ? this._fmt(co2.total_kg / 1000, 1) : this._fmt(co2.total_kg)}</b> ${big ? t.t : t.kg}<span>${co2.by_mode?.flying?.flights ? t.co2NoteF : t.co2Note}</span></div>`;
+          if (CM.length) h += CM.map(([k, v]) => row(k, v.kg / CM[0][1].kg, kgf(v.kg))).join("");
         }
         if (cities.length) {
           const cm = Math.max(1, ...cities.map((x) => x.minutes || 0));
-          h += `<div class="st" style="margin-top:14px">${t.topPlaces}</div>${cities.slice(0, 6).map((x, i) => `<div class="cr"><span>${esc(x.name)}</span><div><i style="width:${Math.max(2, ((x.minutes || 0) / cm) * 100)}%;background:${PAL[i % PAL.length]}"></i></div><b>${x.minutes >= 1440 ? this._fmt(x.minutes / 1440) + " " + t.days : this._fmt(x.minutes / 60) + " " + t.hours}</b></div>`).join("")}`;
+          h += sub(t.topPlaces) + cities.slice(0, 6).map((x, i) => `<div class="cr"><span>${esc(x.name)}</span><div><i style="width:${Math.max(2, ((x.minutes || 0) / cm) * 100)}%;background:${PAL[i % PAL.length]}"></i></div><b>${x.minutes >= 1440 ? this._fmt(x.minutes / 1440) + " " + t.days : this._fmt(x.minutes / 60) + " " + t.hours}</b></div>`).join("");
         }
         h += `</div>`;
       }
+    }
+    if (sec.has("flights") && (d.flights || []).length) {
+      const F = [...d.flights].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const km = F.reduce((x, f) => x + (Number(f.km) || 0), 0);
+      const kg = d.co2?.by_mode?.flying?.kg;
+      h += `<div class="sec"><div class="st">${t.flights}<em>${t.flightN(F.length)}</em></div><div class="fs"><span>✈️ ${this._fmt(km)} km</span>${kg ? `<span>${kg >= 1000 ? this._fmt(kg / 1000, 1) + " " + t.t : this._fmt(kg) + " " + t.kg} CO₂</span>` : ""}<span>${this._fmt((km / 40075) * 100, 1)} % ${t.earth}</span></div>`;
+      h += F.slice(0, 8).map((f) => `<div class="fl"><span>${esc(new Date(f.date + "T12:00:00").toLocaleDateString(this._lang, { day: "numeric", month: "short" }))}</span><b>${esc(f.from || "?")}<ha-icon icon="mdi:airplane"></ha-icon>${esc(f.to || "?")}</b><em>${f.km ? this._fmt(f.km) + " km" : ""}</em>${f.number || f.airline ? `<i>${esc([f.number, f.airline].filter(Boolean).join(" · "))}</i>` : ""}</div>`).join("");
+      if (F.length > 8) h += `<div class="em" style="padding:4px 0">+${F.length - 8}</div>`;
+      h += `</div>`;
     }
     if (sec.has("records")) {
       const r = d.records || {};
@@ -305,7 +326,7 @@ if (!customElements.get("dawarich-year-card")) {
   window.customCards.push({
     type: "dawarich-year-card",
     name: "Dawarich Year in Review",
-    description: "Year review from Companion for Dawarich: stats, months, heatmap, passport, travel modes, records and on this day",
+    description: "Year review from Companion for Dawarich: stats, months, heatmap, passport, travel modes, flights, records and on this day",
     preview: false,
   });
 }
