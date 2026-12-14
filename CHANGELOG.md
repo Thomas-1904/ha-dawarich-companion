@@ -6,6 +6,9 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+### 🔧 Changed
+- **Year card, flights:** the list shows city names (e.g. *Hurghada ✈ Düsseldorf*) instead of airport codes; the codes move to the line below. The year review has the short airport names as `from_name` / `to_name`.
+
 ## 2026.12.12 – 2026-12-14
 
 ### ✨ Added

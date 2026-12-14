@@ -379,3 +379,12 @@ def test_merge_flights_drops_tracks_inside_a_flight():
     merged = parsing.merge_flights([taxi, in_air, home], [flight])
     assert merged == [taxi, flight, home]
     assert parsing.merge_flights([taxi], []) == [taxi]
+
+
+def test_airport_short():
+    assert parsing.airport_short("Hurghada International Airport") == "Hurghada"
+    assert parsing.airport_short("Düsseldorf Airport") == "Düsseldorf"
+    assert parsing.airport_short("Flughafen Köln/Bonn") == "Köln/Bonn"
+    assert parsing.airport_short("London Heathrow Airport") == "London Heathrow"
+    assert parsing.airport_short("Airport") == "Airport"
+    assert parsing.airport_short(None) is None

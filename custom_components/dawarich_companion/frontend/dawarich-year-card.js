@@ -81,7 +81,7 @@ ha-card{padding:16px 0 8px;overflow:hidden}
 .cr>span{display:flex;align-items:center;gap:6px}.cr>span ha-icon{--mdc-icon-size:16px;flex:none}
 .fs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.fs span{font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:99px;background:color-mix(in srgb,#8b5cf6 12%,transparent);color:var(--dc-text)}
 .fl{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--dc-line)}.fs+.fl{border-top:0}
-.fl span{font-size:12px;font-weight:700;color:#8b5cf6;white-space:nowrap}.fl b{font-size:14.5px;color:var(--dc-text);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}.fl b ha-icon{--mdc-icon-size:15px;color:#8b5cf6}.fl em{font-style:normal;font-size:12px;color:var(--dc-sub);white-space:nowrap}.fl i{grid-column:2/4;font-style:normal;font-size:12px;color:var(--dc-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl>span{font-size:12px;font-weight:700;color:#8b5cf6;white-space:nowrap}.fl b{font-size:14.5px;color:var(--dc-text);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;min-width:0}.fl b>span{overflow:hidden;text-overflow:ellipsis}.fl b ha-icon{--mdc-icon-size:15px;color:#8b5cf6}.fl em{font-style:normal;font-size:12px;color:var(--dc-sub);white-space:nowrap}.fl i{grid-column:2/4;font-style:normal;font-size:12px;color:var(--dc-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .td{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;height:96px;align-items:end;margin-top:14px}
 .td div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%}
 .td i{width:100%;max-width:40px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#8b5cf6,var(--dc-accent));display:block;max-height:calc(100% - 32px);min-height:4px}
@@ -274,7 +274,7 @@ class DawarichYearCard extends HTMLElement {
       const km = F.reduce((x, f) => x + (Number(f.km) || 0), 0);
       const kg = d.co2?.by_mode?.flying?.kg;
       h += `<div class="sec"><div class="st">${t.flights}<em>${t.flightN(F.length)}</em></div><div class="fs"><span>✈️ ${this._fmt(km)} km</span>${kg ? `<span>${kg >= 1000 ? this._fmt(kg / 1000, 1) + " " + t.t : this._fmt(kg) + " " + t.kg} CO₂</span>` : ""}<span>${this._fmt((km / 40075) * 100, 1)} % ${t.earth}</span></div>`;
-      h += F.slice(0, 8).map((f) => `<div class="fl"><span>${esc(new Date(f.date + "T12:00:00").toLocaleDateString(this._lang, { day: "numeric", month: "short" }))}</span><b>${esc(f.from || "?")}<ha-icon icon="mdi:airplane"></ha-icon>${esc(f.to || "?")}</b><em>${f.km ? this._fmt(f.km) + " km" : ""}</em>${f.number || f.airline ? `<i>${esc([f.number, f.airline].filter(Boolean).join(" · "))}</i>` : ""}</div>`).join("");
+      h += F.slice(0, 8).map((f) => `<div class="fl"><span>${esc(new Date(f.date + "T12:00:00").toLocaleDateString(this._lang, { day: "numeric", month: "short" }))}</span><b><span>${esc(f.from_name || f.from || "?")}</span><ha-icon icon="mdi:airplane"></ha-icon><span>${esc(f.to_name || f.to || "?")}</span></b><em>${f.km ? this._fmt(f.km) + " km" : ""}</em><i>${esc([f.from_name || f.to_name ? [f.from, f.to].filter(Boolean).join(" – ") : "", f.number, f.airline].filter(Boolean).join(" · "))}</i></div>`).join("");
       if (F.length > 8) h += `<div class="em" style="padding:4px 0">+${F.length - 8}</div>`;
       h += `</div>`;
     }

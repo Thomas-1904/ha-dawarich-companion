@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 import math
+import re
 from typing import Any
 
 from .countries import country_code, country_name, flag
@@ -338,6 +339,21 @@ def great_circle(a: list[float], b: list[float], steps: int = FLIGHT_ARC_STEPS) 
     return out
 
 
+_AIRPORT_NOISE = re.compile(
+    r"\s*(\b(international|intl\.?|regional|municipal)\b|\bair(port|field)\b|\bflughafen\b|\baeropuerto\b|\baéroport\b|\baeroporto\b|\bluchthaven\b)\s*",
+    re.IGNORECASE,
+)
+
+
+def airport_short(name: Any) -> str | None:
+    """A readable airport name: "Hurghada International Airport" -> "Hurghada"."""
+    if not name:
+        return None
+    short = _AIRPORT_NOISE.sub(" ", str(name)).strip(" -–,/")
+    short = re.sub(r"\s{2,}", " ", short)
+    return short or str(name)
+
+
 def normalize_flights(raw: Any) -> list[dict[str, Any]]:
     """Normalize /flights (AirTrail flights in Dawarich) into the track shape, mode "flying", sorted by start.
 
@@ -666,6 +682,8 @@ def year_review(
                 "date": f["start"].date().isoformat(),
                 "from": f["flight"]["from"],
                 "to": f["flight"]["to"],
+                "from_name": airport_short(f["flight"]["from_name"]),
+                "to_name": airport_short(f["flight"]["to_name"]),
                 "number": f["flight"]["number"],
                 "airline": f["flight"]["airline"],
                 "km": f["km"],
