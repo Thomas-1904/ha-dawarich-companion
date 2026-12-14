@@ -72,7 +72,7 @@ Jedes Dawarich-Konto (z. B. jedes Familienmitglied mit eigenem Key) wird als eig
 | Heute | *Strecke heute*, *Letzte Fahrt* (Start, Ende, Dauer, Verkehrsmittel als Attribute) – Flüge, die Dawarich aus AirTrail übernimmt, zählen mit (Attribut `flight` mit Strecke und Flugnummer) |
 | Tracking | *Tracking aktiv* (binär, Attribute `stationary`, `stationary_source`), *Tracking-Qualität* (gut / lückenhaft / Stillstand / aus), *Punkte (24 h)*, *Größte Lücke (24 h)*, *Upload-Verzögerung* (wie spät der neueste Punkt bei Dawarich ankam) |
 | Reisen | *Auf Reisen* (binär; Ziel, Land, Flagge, Beginn, Tage, Entfernung von zu Hause, weitester Punkt, Länder und Städte als Attribute – zu Hause die letzte Reise), Kalender *Reisen* |
-| Fußabdruck | *CO₂ dieses Jahr* (kg, Schätzung pro Verkehrsmittel als Attribut) |
+| Fußabdruck | *CO₂ dieses Jahr* (kg, Schätzung pro Verkehrsmittel als Attribut; Flüge aus AirTrail mit ihrer echten Strecke) |
 | Statistik | *Strecke gesamt* (km, Länder und Städte pro Jahr und Rekorde über alle Jahre als Attribute), *Punkte gesamt*, *Punkte mit Adresse*, *Länder gesamt*, *Städte gesamt*, *Strecke dieses Jahr* (Monatswerte und Jahresrückblick als Attribute), *Strecke diesen Monat*, *Länder dieses Jahr*, *Städte dieses Jahr*, *Tage mit Bewegung dieses Jahr*, *Aktuelle Serie*, *Längste Serie*, *Häufigstes Land dieses Jahr* (Tage pro Land als Attribut) |
 | Heute vor … | *Heute vor einem Jahr* – wo du an diesem Datum in früheren Jahren warst (alle Jahre als Attribut, einmal täglich) |
 | Ereignisse | *Ort* (arrived, left), *Land, Stadt & Reise* (country_changed, city_changed, trip_started, trip_ended) |
@@ -235,7 +235,7 @@ Integration unter Einstellungen → Geräte & Dienste löschen, danach im Market
 - **Experimentell:** Familien-Standorte, Fotos und die Weiterleitung von Trackern – diese Endpunkte sind nur lose dokumentiert.
 - Strecke heute und letzte Fahrt brauchen Dawarich-*Tracks*; auf Servern ohne Tracks bleiben sie nicht verfügbar.
 - `import_history` reicht nur so weit zurück, wie der Recorder von Home Assistant Daten aufbewahrt.
-- *CO₂ dieses Jahr* ist eine Schätzung: Dawarich liefert die Zeit pro Verkehrsmittel; daraus wird mit Durchschnittsgeschwindigkeiten eine Strecke und mit typischen Emissionsfaktoren (Umweltbundesamt, gerundet) der CO₂-Wert.
+- *CO₂ dieses Jahr* ist eine Schätzung: Dawarich liefert die Zeit pro Verkehrsmittel; daraus wird mit Durchschnittsgeschwindigkeiten eine Strecke und mit typischen Emissionsfaktoren (Umweltbundesamt, gerundet) der CO₂-Wert. Flüge, die Dawarich aus AirTrail übernimmt, zählen mit ihrer echten Strecke statt geschätzt.
 - Der Kalender *Reisen* enthält die laufende Reise und alle seit der Installation beendeten Reisen; ältere Reisen werden nicht rekonstruiert.
 - *Upload-Verzögerung* braucht nach einem Neustart einen neuen Punkt, bevor sie einen Wert zeigt; gemessen wird im Abfrageintervall.
 

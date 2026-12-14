@@ -236,6 +236,9 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
                     "residency": await self._optional("residency", self.client.residency(year)),
                     "insights": await self._optional("insights", self.client.insights(year)),
                     "digest": await self._optional("digest", self.client.digest(year)),
+                    "flights": await self._optional(
+                        "flights", self.client.flights(dt_util.start_of_local_day(local_now.replace(month=1, day=1)), now)
+                    ),
                     "places": await self._optional("places", self.client.places("all")),
                     "photos": await self._optional(
                         "photos", self.client.photos(dt_util.start_of_local_day() - timedelta(days=6), now)
@@ -311,7 +314,10 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
             upload_delay=self._upload_delay,
             trip=dict(self._trip["summary"], start_known=self._trip["start_known"]) if self._trip else None,
             trips=list(self._trips),
-            co2=co2_estimate(((self._slow.get("digest") or {}).get("travelPatterns") or {}).get("activityBreakdown")),
+            co2=co2_estimate(
+                ((self._slow.get("digest") or {}).get("travelPatterns") or {}).get("activityBreakdown"),
+                normalize_flights(self._slow.get("flights")),
+            ),
             tracks=merge_flights(normalize_tracks(tracks_raw) if tracks_raw is not None else [], flights),
             quality=(
                 tracking_quality(
@@ -632,9 +638,20 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
                 _LOGGER.debug("Year review %s: %s for %s failed: %s", year, key, year, err)
                 fetched[key] = self._slow.get(key) if current else None
         digest, residency, insights = fetched["digest"], fetched["residency"], fetched["insights"]
+        flights_raw = self._slow.get("flights") if current else None
+        if not current and "flights" not in self._unsupported:
+            start = dt_util.start_of_local_day(local_now.replace(year=year, month=1, day=1))
+            try:
+                flights_raw = await self.client.flights(start, start.replace(year=year + 1))
+            except DawarichRateLimited:
+                raise
+            except DawarichError as err:
+                _LOGGER.debug("Year review %s: flights failed: %s", year, err)
         stats = self.data.stats if self.data else None
         until = local_now.date().isoformat() if year == local_now.year else None
-        review = year_review(year, stats, digest, residency, insights, self.hass.config.language or "en", until)
+        review = year_review(
+            year, stats, digest, residency, insights, self.hass.config.language or "en", until, normalize_flights(flights_raw)
+        )
         review["years"] = years_summary(stats)
         review["records_all_time"] = all_time_records(stats)
         review["on_this_day"] = self.data.on_this_day if self.data else None

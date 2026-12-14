@@ -295,6 +295,13 @@ def test_co2_estimate():
     assert est["by_mode"]["walking"]["kg"] == 0 and "unknown" not in est["by_mode"]
     assert est["total_kg"] == round(7.47 + 128.4, 1)
     assert parsing.co2_estimate({}) is None and parsing.co2_estimate({"stationary": 500}) is None
+    # real flights from AirTrail replace the time-based guess for flying
+    flights = [{"km": 3000.0}, {"km": 2000.0}, {"km": None}]
+    est = parsing.co2_estimate({"driving": 3600, "flying": 3600}, flights)
+    assert est["by_mode"]["flying"] == {"km": 5000, "kg": 1070.0, "flights": 2}
+    assert est["total_kg"] == round(7.47 + 1070.0, 1)
+    assert parsing.co2_estimate(None, flights)["by_mode"]["flying"]["km"] == 5000
+    assert parsing.co2_estimate({"walking": 60}, [])["by_mode"].keys() == {"walking"}
 
 
 def test_zone_for_and_statistics():

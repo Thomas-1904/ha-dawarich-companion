@@ -72,7 +72,7 @@ Each Dawarich account (e.g. each family member with their own key) is added as i
 | Today | *Distance today*, *Last trip* (start, end, duration, mode as attributes) – flights you synced from AirTrail into Dawarich count too (attribute `flight` with route and flight number) |
 | Tracking | *Tracking active* (binary, attributes `stationary`, `stationary_source`), *Tracking quality* (good / patchy / stationary / off), *Points (24 h)*, *Largest gap (24 h)*, *Upload delay* (how late the newest point reached Dawarich) |
 | Trips | *On trip* (binary; destination, country, flag, start, days, distance from home, farthest point, countries and cities as attributes – the last trip when you are home), calendar *Trips* |
-| Footprint | *CO₂ this year* (kg, estimate per travel mode as attribute) |
+| Footprint | *CO₂ this year* (kg, estimate per travel mode as attribute; flights from AirTrail with their real distance) |
 | Statistics | *Total distance* (km, countries and cities per year and all-time records as attributes), *Points tracked*, *Geocoded points*, *Countries visited*, *Cities visited*, *Distance this year* (monthly values and yearly digest as attributes), *Distance this month*, *Countries this year*, *Cities this year*, *Days with movement this year*, *Current streak*, *Longest streak*, *Top country this year* (days per country as attribute) |
 | On this day | *On this day* – where you were on today's date in earlier years (all years as attribute, refreshed once a day) |
 | Events | *Place* (arrived, left), *Country, city & trip* (country_changed, city_changed, trip_started, trip_ended) |
@@ -237,7 +237,7 @@ Delete the integration under Settings → Devices & services, then remove it in 
 - **Experimental:** family locations, photos and forwarding of trackers – these endpoints are only loosely documented.
 - Distance today and last trip need Dawarich *tracks*; on servers without tracks they stay unavailable.
 - `import_history` only covers what Home Assistant's recorder still keeps.
-- *CO₂ this year* is an estimate: Dawarich reports the time per travel mode, which is turned into distance with average speeds and multiplied by typical emission factors (German Environment Agency, rounded).
+- *CO₂ this year* is an estimate: Dawarich reports the time per travel mode, which is turned into distance with average speeds and multiplied by typical emission factors (German Environment Agency, rounded). Flights Dawarich synced from AirTrail count with their real distance instead.
 - The *Trips* calendar holds the trip in progress and every trip finished since the integration was installed; older trips are not reconstructed.
 - *Upload delay* needs a new point after a restart before it shows a value; it is measured with the update interval as resolution.
 

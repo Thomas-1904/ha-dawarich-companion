@@ -621,6 +621,7 @@ def year_review(
     insights: dict[str, Any] | None,
     language: str,
     until: str | None,
+    flights: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Everything about one year in one response (for cards and automations)."""
     ys = year_stats(stats, year) or {}
@@ -659,7 +660,17 @@ def year_review(
             for k, v in (((dg.get("travelPatterns") or {}).get("activityBreakdown")) or {}).items()
             if k != "stationary"
         },
-        "co2": co2_estimate(((dg.get("travelPatterns") or {}).get("activityBreakdown")) or None),
+        "co2": co2_estimate(((dg.get("travelPatterns") or {}).get("activityBreakdown")) or None, flights),
+        "flights": [
+            {
+                "date": f["start"].date().isoformat(),
+                "from": f["flight"]["from"],
+                "to": f["flight"]["to"],
+                "number": f["flight"]["number"],
+                "km": f["km"],
+            }
+            for f in flights or []
+        ],
         "time_of_day": (dg.get("travelPatterns") or {}).get("timeOfDay"),
         "year_over_year": dg.get("yearOverYear"),
         "records": {
@@ -782,19 +793,29 @@ MODE_CO2_G_PER_KM: dict[str, float] = {
 }
 
 
-def co2_estimate(travel_modes: dict[str, Any] | None) -> dict[str, Any] | None:
-    """CO2 estimate from seconds per travel mode (Dawarich digest activityBreakdown)."""
-    if not travel_modes:
-        return None
+def co2_estimate(
+    travel_modes: dict[str, Any] | None, flights: list[dict[str, Any]] | None = None
+) -> dict[str, Any] | None:
+    """CO2 estimate from seconds per travel mode (Dawarich digest activityBreakdown).
+
+    Flights (normalized, from AirTrail) replace the time-based guess for flying with their
+    real distance; ``by_mode.flying.flights`` is their number.
+    """
     by_mode: dict[str, dict[str, float]] = {}
     total = 0.0
-    for mode, seconds in travel_modes.items():
+    for mode, seconds in (travel_modes or {}).items():
         secs = as_float(seconds.get("duration") if isinstance(seconds, dict) else seconds) or 0
-        if mode not in MODE_SPEED_KMH or secs <= 0:
+        if mode not in MODE_SPEED_KMH or secs <= 0 or (flights and mode == "flying"):
             continue
         km = secs / 3600 * MODE_SPEED_KMH[mode]
         kg = km * MODE_CO2_G_PER_KM[mode] / 1000
         by_mode[mode] = {"km": round(km), "kg": round(kg, 1)}
+        total += kg
+    flown = [f["km"] for f in flights or [] if f.get("km")]
+    if flown:
+        km = sum(flown)
+        kg = km * MODE_CO2_G_PER_KM["flying"] / 1000
+        by_mode["flying"] = {"km": round(km), "kg": round(kg, 1), "flights": len(flown)}
         total += kg
     if not by_mode:
         return None
