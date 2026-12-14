@@ -315,6 +315,89 @@ def normalize_tracks(raw: Any) -> list[dict[str, Any]]:
     return out
 
 
+FLIGHT_ARC_STEPS = 32
+
+
+def great_circle(a: list[float], b: list[float], steps: int = FLIGHT_ARC_STEPS) -> list[list[float]]:
+    """Points along the shortest path over the globe between two [lon, lat] pairs."""
+    lon1, lat1, lon2, lat2 = (math.radians(v) for v in (a[0], a[1], b[0], b[1]))
+    d = 2 * math.asin(
+        math.sqrt(math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2)
+    )
+    if d < 1e-9:
+        return [list(a), list(b)]
+    out: list[list[float]] = []
+    for i in range(steps + 1):
+        f = i / steps
+        k1 = math.sin((1 - f) * d) / math.sin(d)
+        k2 = math.sin(f * d) / math.sin(d)
+        x = k1 * math.cos(lat1) * math.cos(lon1) + k2 * math.cos(lat2) * math.cos(lon2)
+        y = k1 * math.cos(lat1) * math.sin(lon1) + k2 * math.cos(lat2) * math.sin(lon2)
+        z = k1 * math.sin(lat1) + k2 * math.sin(lat2)
+        out.append([round(math.degrees(math.atan2(y, x)), 5), round(math.degrees(math.atan2(z, math.hypot(x, y))), 5)])
+    return out
+
+
+def normalize_flights(raw: Any) -> list[dict[str, Any]]:
+    """Normalize /flights (AirTrail flights in Dawarich) into the track shape, mode "flying", sorted by start.
+
+    A flight without a departure time starts at midnight UTC of its flight date.
+    """
+    items = (raw.get("features") or []) if isinstance(raw, dict) else (raw or [])
+    out: list[dict[str, Any]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        p = item.get("properties") if isinstance(item.get("properties"), dict) else item
+        start = parse_time(p.get("departure_time")) or parse_time(f"{p['flight_date']}T00:00:00+00:00" if p.get("flight_date") else None)
+        if start is None:
+            continue
+        end = parse_time(p.get("arrival_time"))
+        if end is not None and end <= start:
+            end = None
+        km = as_float(p.get("distance_km"))
+        duration = None if end is None else (end - start).total_seconds() / 60
+        coords = (item.get("geometry") or {}).get("coordinates") or []
+        if len(coords) == 2 and all(isinstance(c, (list, tuple)) and len(c) >= 2 for c in coords):
+            coords = great_circle(list(coords[0][:2]), list(coords[1][:2]))
+        out.append(
+            {
+                "id": f"flight-{p.get('id')}",
+                "start": start,
+                "end": end,
+                "km": None if km is None else round(km, 2),
+                "duration_min": None if duration is None else round(duration),
+                "avg_speed": None if not km or not duration else round(km / (duration / 60), 1),
+                "mode": "flying",
+                "emoji": "✈️",
+                "flight": {
+                    "from": p.get("from_code"),
+                    "to": p.get("to_code"),
+                    "from_name": p.get("from_name"),
+                    "to_name": p.get("to_name"),
+                    "airline": p.get("airline_name"),
+                    "number": p.get("flight_number"),
+                },
+                "coordinates": coords,
+            }
+        )
+    out.sort(key=lambda t: t["start"])
+    return out
+
+
+def merge_flights(tracks: list[dict[str, Any]], flights: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Tracks plus flights, sorted by start. Tracks recorded inside a flight are dropped (no double count)."""
+    if not flights:
+        return tracks
+    windows = [(f["start"], f["end"]) for f in flights if f["end"] is not None]
+    kept = [
+        t
+        for t in tracks
+        if not any(s <= t["start"] and (t["end"] or t["start"]) <= e for s, e in windows)
+    ]
+    return sorted(kept + flights, key=lambda t: t["start"])
+
+
 def point_times(raw: Any) -> list[datetime]:
     """Timestamps of a /points response, sorted ascending."""
     items = raw.get("points", raw.get("data", [])) if isinstance(raw, dict) else raw

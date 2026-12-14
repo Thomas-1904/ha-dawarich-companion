@@ -47,6 +47,7 @@ class FakeClient:
         self.now = now
         self.newest = _point(now - timedelta(hours=7), *EGYPT, "Makadi Bay", "EG")
         self.updates: list[tuple[int, dict[str, Any]]] = []
+        self.flights_features: list[dict[str, Any]] = []
         self.history = [
             self.newest,
             _point(now - timedelta(days=2), 27.25, 33.81, "Hurghada", "EG"),
@@ -79,6 +80,9 @@ class FakeClient:
 
     async def tracks(self, start, end, per_page=100):
         return {"type": "FeatureCollection", "features": []}
+
+    async def flights(self, start, end):
+        return {"type": "FeatureCollection", "features": self.flights_features}
 
     async def points_window(self, start, end, per_page=2000, page=1):
         return self.history if page == 1 else []
@@ -331,3 +335,27 @@ async def test_presence_unusable(hass: HomeAssistant, fake: FakeClient) -> None:
     await coordinator.async_refresh()
     await hass.async_block_till_done()
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_airtrail_flight_counts_as_trip(hass: HomeAssistant, fake: FakeClient) -> None:
+    """A flight synced from AirTrail adds to today's distance and becomes the last trip."""
+    entry = await _setup(hass, {})
+    assert float(_state(hass, entry, "sensor", "distance_today").state) == 0
+
+    dep = max(dt_util.utcnow() - timedelta(hours=2), dt_util.start_of_local_day() + timedelta(minutes=1))
+    fake.flights_features = [{
+        "type": "Feature",
+        "geometry": {"type": "LineString", "coordinates": [[33.80, 27.18], [6.77, 51.29]]},
+        "properties": {
+            "id": 1, "from_code": "HRG", "to_code": "DUS", "flight_number": "DE1453",
+            "flight_date": dep.date().isoformat(), "departure_time": dep.isoformat(),
+            "arrival_time": (dep + timedelta(hours=1)).isoformat(), "distance_km": 500,
+        },
+    }]
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+
+    assert float(_state(hass, entry, "sensor", "distance_today").state) == 500
+    last = _state(hass, entry, "sensor", "last_trip")
+    assert float(last.state) == 500
+    assert last.attributes["mode"] == "flying" and last.attributes["flight"]["to"] == "DUS"

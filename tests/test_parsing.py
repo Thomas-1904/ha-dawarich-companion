@@ -327,3 +327,48 @@ def test_forward_point():
     assert parsing.forward_point({"source_type": "router"}, _t(11), now) is None
     f = parsing.overland_feature(51.0, 7.0, _t(1), "x", vertical_accuracy=3)
     assert f["properties"]["vertical_accuracy"] == 3
+
+
+FLIGHTS = {
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "geometry": {"type": "LineString", "coordinates": [[33.80, 27.18], [6.77, 51.29]]},
+            "properties": {
+                "id": 7, "from_code": "HRG", "to_code": "DUS", "from_name": "Hurghada", "to_name": "Düsseldorf",
+                "airline_name": "Condor", "flight_number": "DE1453", "flight_date": "2026-12-12",
+                "departure_time": "2026-12-12T09:10:00Z", "arrival_time": "2026-12-12T14:05:00Z",
+                "distance_km": 3420.4,
+            },
+        },
+        {"type": "Feature", "geometry": {"coordinates": []}, "properties": {"id": 8, "flight_date": "2026-12-03"}},
+        {"type": "Feature", "properties": {"id": 9}},
+    ],
+}
+
+
+def test_normalize_flights():
+    flights = parsing.normalize_flights(FLIGHTS)
+    assert [f["id"] for f in flights] == ["flight-8", "flight-7"]
+    date_only, f = flights
+    assert date_only["start"] == datetime(2026, 12, 3, tzinfo=timezone.utc) and date_only["end"] is None
+    assert date_only["duration_min"] is None and date_only["avg_speed"] is None
+    assert f["mode"] == "flying" and f["km"] == 3420.4 and f["duration_min"] == 295
+    assert f["avg_speed"] == round(3420.4 / (295 / 60), 1)
+    assert f["flight"]["from"] == "HRG" and f["flight"]["number"] == "DE1453"
+    # straight line from the API becomes a great-circle arc that keeps both ends
+    assert len(f["coordinates"]) == parsing.FLIGHT_ARC_STEPS + 1
+    assert f["coordinates"][0] == [33.8, 27.18] and f["coordinates"][-1] == [6.77, 51.29]
+    assert parsing.normalize_flights(None) == [] and parsing.normalize_flights([]) == []
+
+
+def test_merge_flights_drops_tracks_inside_a_flight():
+    flight = parsing.normalize_flights(FLIGHTS)[1]
+    taxi, in_air, home = (
+        {"start": datetime(2026, 12, 12, a, tzinfo=timezone.utc), "end": datetime(2026, 12, 12, b, tzinfo=timezone.utc), "km": 5}
+        for a, b in ((7, 8), (10, 11), (15, 16))
+    )
+    merged = parsing.merge_flights([taxi, in_air, home], [flight])
+    assert merged == [taxi, flight, home]
+    assert parsing.merge_flights([taxi], []) == [taxi]

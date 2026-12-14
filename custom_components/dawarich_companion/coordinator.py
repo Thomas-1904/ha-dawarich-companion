@@ -68,6 +68,8 @@ from .parsing import (
     normalize_places,
     normalize_point,
     normalize_tracks,
+    normalize_flights,
+    merge_flights,
     normalize_visits,
     point_times,
     residency_top,
@@ -219,6 +221,9 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
             tracks_raw = await self._optional(
                 "tracks", self.client.tracks(dt_util.start_of_local_day() - timedelta(days=1), now)
             )
+            flights_raw = await self._optional(
+                "flights", self.client.flights(dt_util.start_of_local_day() - timedelta(days=1), now)
+            )
             if self._quality_at is None or now - self._quality_at >= QUALITY_INTERVAL:
                 times_raw = await self._optional("quality", self.client.points_window(now - timedelta(hours=24), now))
                 if times_raw is not None:
@@ -291,6 +296,7 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         )
         self._check_presence(now, stale_hours)
 
+        flights = normalize_flights(flights_raw) if flights_raw is not None else []
         data = DawarichData(
             stats=stats if isinstance(stats, dict) else None,
             last_point=last_point,
@@ -306,13 +312,15 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
             trip=dict(self._trip["summary"], start_known=self._trip["start_known"]) if self._trip else None,
             trips=list(self._trips),
             co2=co2_estimate(((self._slow.get("digest") or {}).get("travelPatterns") or {}).get("activityBreakdown")),
-            tracks=normalize_tracks(tracks_raw) if tracks_raw is not None else [],
+            tracks=merge_flights(normalize_tracks(tracks_raw) if tracks_raw is not None else [], flights),
             quality=(
                 tracking_quality(
                     times,
                     now,
                     stale_hours,
                     [(v["start"], v["end"] or now) for v in visits if v["status"] != "declined"]
+                    # in the air the phone is in flight mode: a flight is no gap
+                    + [(f["start"], f["end"]) for f in flights if f["end"] is not None]
                     # standing still at the last point: the silence since then is no gap
                     + ([(last_point["timestamp"], now)] if stationary is not None and last_point else []),
                     stationary is not None,

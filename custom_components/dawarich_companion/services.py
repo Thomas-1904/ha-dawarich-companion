@@ -40,7 +40,7 @@ from .const import (
 )
 from .coordinator import DawarichCoordinator
 from .sentences import async_install_sentences, available_languages
-from .parsing import as_float, as_int, daily_distance, track_km, normalize_visits, overland_feature, thin_positions, visit_to_json
+from .parsing import as_float, as_int, daily_distance, track_km, normalize_flights, normalize_visits, parse_time, overland_feature, thin_positions, visit_to_json
 
 
 _ENTRY = vol.Optional(ATTR_CONFIG_ENTRY_ID)
@@ -124,6 +124,31 @@ def _slim_track(feature: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _slim_flight(flight: dict[str, Any]) -> dict[str, Any]:
+    """A normalized flight in the shape of `_slim_track`, plus the flight details."""
+    return {
+        "id": flight["id"],
+        "start": flight["start"].isoformat(),
+        "end": flight["end"].isoformat() if flight["end"] else None,
+        "distance": None if flight["km"] is None else round(flight["km"] * 1000),
+        "distance_km": flight["km"],
+        "avg_speed": flight["avg_speed"],
+        "duration": None if flight["duration_min"] is None else flight["duration_min"] * 60,
+        "mode": "flying",
+        "mode_emoji": flight["emoji"],
+        "coordinates": flight["coordinates"],
+        "flight": flight["flight"],
+    }
+
+
+def _inside(track: dict[str, Any], windows: list[tuple[Any, Any]]) -> bool:
+    """True if a slim track lies completely inside one of the flight windows."""
+    start, end = parse_time(track.get("start")), parse_time(track.get("end"))
+    if start is None:
+        return False
+    return any(s <= start and (end or start) <= e for s, e in windows)
+
+
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
     """Register actions once for the domain."""
@@ -143,7 +168,19 @@ def async_setup_services(hass: HomeAssistant) -> None:
         except DawarichError as err:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="api_error", translation_placeholders={"error": str(err)}) from err
         features = (raw or {}).get("features") if isinstance(raw, dict) else None
-        return {"tracks": [_slim_track(f) for f in features or [] if isinstance(f, dict)]}
+        tracks = [_slim_track(f) for f in features or [] if isinstance(f, dict)]
+        if not (coordinator.data and "flights" in coordinator.data.unsupported):
+            try:
+                flights = normalize_flights(
+                    await coordinator.client.flights(_aware(call.data[ATTR_START]), _aware(call.data[ATTR_END]))
+                )
+            except DawarichError:
+                flights = []
+            if flights:
+                windows = [(f["start"], f["end"]) for f in flights if f["end"] is not None]
+                tracks = [t for t in tracks if not _inside(t, windows)] + [_slim_flight(f) for f in flights]
+                tracks.sort(key=lambda t: t["start"] or "")
+        return {"tracks": tracks}
 
     async def set_visit_status(call: ServiceCall) -> None:
         coordinator = _coordinator(hass, call)

@@ -110,6 +110,7 @@ def _last_trip_attrs(d: DawarichData, now: datetime) -> dict[str, Any] | None:
         "mode": t["mode"],
         "emoji": t["emoji"],
         "trips_today": len(_tracks_today(d, now)),
+        **({"flight": t["flight"]} if t.get("flight") else {}),
     }
 
 

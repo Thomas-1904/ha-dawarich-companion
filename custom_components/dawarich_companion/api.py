@@ -147,6 +147,10 @@ class DawarichClient:
             params={"start_at": _iso(start), "end_at": _iso(end), "per_page": per_page, "page": 1},
         )
 
+    async def flights(self, start: datetime, end: datetime) -> Any:
+        """GET /api/v1/flights (GeoJSON FeatureCollection of AirTrail flights synced into Dawarich)."""
+        return await self._request("GET", "/api/v1/flights", params={"start_at": _iso(start), "end_at": _iso(end)})
+
     async def residency(self, year: int) -> dict[str, Any]:
         """GET /api/v1/residency."""
         return await self._request("GET", "/api/v1/residency", params={"year": year})

@@ -69,7 +69,7 @@ Each Dawarich account (e.g. each family member with their own key) is added as i
 |---|---|
 | Now | *Current place* (with source visit/place, since, distance), *Current country* (with city), *Last point* (time; battery, accuracy, speed as attributes), *Location* tracker (off by default) |
 | Visits | *Last visit*, *Visits today* (list as attribute), *Suggested visits*, *Places*, calendar *Visits* |
-| Today | *Distance today*, *Last trip* (start, end, duration, mode as attributes) |
+| Today | *Distance today*, *Last trip* (start, end, duration, mode as attributes) – flights you synced from AirTrail into Dawarich count too (attribute `flight` with route and flight number) |
 | Tracking | *Tracking active* (binary, attributes `stationary`, `stationary_source`), *Tracking quality* (good / patchy / stationary / off), *Points (24 h)*, *Largest gap (24 h)*, *Upload delay* (how late the newest point reached Dawarich) |
 | Trips | *On trip* (binary; destination, country, flag, start, days, distance from home, farthest point, countries and cities as attributes – the last trip when you are home), calendar *Trips* |
 | Footprint | *CO₂ this year* (kg, estimate per travel mode as attribute) |
@@ -217,7 +217,7 @@ With an AI conversation agent, expose the sensors you want (Settings → Voice a
 
 ## Troubleshooting
 
-- **Tracking quality patchy or off:** check the tracking app – battery optimisation off, distance filter ≈ 50 m, time filter ≈ 1 min. Stays at a detected visit do not count as gaps. If tracking turns *off* while you just did not move (holiday, sick day), set the **Still-there check** option.
+- **Tracking quality patchy or off:** check the tracking app – battery optimisation off, distance filter ≈ 50 m, time filter ≈ 1 min. Stays at a detected visit and flights synced from AirTrail do not count as gaps. If tracking turns *off* while you just did not move (holiday, sick day), set the **Still-there check** option.
 - **No place names / Current place empty:** enable reverse geocoding in Dawarich; generic places (*Unknown*, *Searched Address*) are ignored.
 - **Setup fails with "cannot connect":** check the URL (with port) and, for self-signed certificates, untick *Verify SSL certificate*.
 - **Repair notice "server too old":** update Dawarich.

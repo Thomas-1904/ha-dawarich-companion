@@ -69,7 +69,7 @@ Jedes Dawarich-Konto (z. B. jedes Familienmitglied mit eigenem Key) wird als eig
 |---|---|
 | Jetzt | *Aktueller Ort* (mit Quelle Besuch/Ort, seit, Abstand), *Aktuelles Land* (mit Stadt), *Letzter Punkt* (Zeit; Akku, Genauigkeit, Tempo als Attribute), Tracker *Standort* (standardmäßig aus) |
 | Besuche | *Letzter Besuch*, *Besuche heute* (Liste als Attribut), *Vorgeschlagene Besuche*, *Orte*, Kalender *Besuche* |
-| Heute | *Strecke heute*, *Letzte Fahrt* (Start, Ende, Dauer, Verkehrsmittel als Attribute) |
+| Heute | *Strecke heute*, *Letzte Fahrt* (Start, Ende, Dauer, Verkehrsmittel als Attribute) – Flüge, die Dawarich aus AirTrail übernimmt, zählen mit (Attribut `flight` mit Strecke und Flugnummer) |
 | Tracking | *Tracking aktiv* (binär, Attribute `stationary`, `stationary_source`), *Tracking-Qualität* (gut / lückenhaft / Stillstand / aus), *Punkte (24 h)*, *Größte Lücke (24 h)*, *Upload-Verzögerung* (wie spät der neueste Punkt bei Dawarich ankam) |
 | Reisen | *Auf Reisen* (binär; Ziel, Land, Flagge, Beginn, Tage, Entfernung von zu Hause, weitester Punkt, Länder und Städte als Attribute – zu Hause die letzte Reise), Kalender *Reisen* |
 | Fußabdruck | *CO₂ dieses Jahr* (kg, Schätzung pro Verkehrsmittel als Attribut) |
@@ -215,7 +215,7 @@ Mit einem KI-Gesprächsagenten die gewünschten Sensoren freigeben (Einstellunge
 
 ## Fehlersuche
 
-- **Tracking-Qualität lückenhaft oder aus:** Tracking-App prüfen – Akku-Optimierung aus, Distanzfilter ≈ 50 m, Zeitfilter ≈ 1 min. Aufenthalte an einem erkannten Besuch zählen nicht als Lücke.
+- **Tracking-Qualität lückenhaft oder aus:** Tracking-App prüfen – Akku-Optimierung aus, Distanzfilter ≈ 50 m, Zeitfilter ≈ 1 min. Aufenthalte an einem erkannten Besuch und Flüge aus AirTrail zählen nicht als Lücke.
 - **Keine Ortsnamen / Aktueller Ort leer:** Adressauflösung in Dawarich aktivieren; allgemeine Orte (*Unknown*, *Searched Address*) werden ignoriert.
 - **Einrichtung scheitert mit „Verbindung fehlgeschlagen“:** Adresse samt Port prüfen, bei selbst signierten Zertifikaten *SSL-Zertifikat prüfen* abschalten.
 - **Reparatur-Hinweis „Server zu alt“:** Dawarich aktualisieren.

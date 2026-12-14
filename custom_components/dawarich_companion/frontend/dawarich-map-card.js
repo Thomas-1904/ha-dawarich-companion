@@ -129,7 +129,8 @@ class DawarichMapCard extends HTMLElement {
     for (const t of data.tracks) {
       const pts = toLatLon(t.coordinates);
       if (pts.length < 2) continue;
-      const tip = `${t.mode_emoji || ""} ${t.distance_km != null ? t.distance_km.toLocaleString() + " km" : ""}`.trim();
+      const fl = t.flight && t.flight.from && t.flight.to ? `${t.flight.from} → ${t.flight.to} · ` : "";
+      const tip = `${t.mode_emoji || ""} ${fl}${t.distance_km != null ? t.distance_km.toLocaleString() + " km" : ""}`.trim();
       paths.push({ color: MODE_COLORS[t.mode] || "#64748b", points: pts.map((p) => ({ point: p, timestamp: new Date(t.start), tooltip: tip })) });
     }
     for (const v of data.visits) {
