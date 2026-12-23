@@ -20,6 +20,7 @@ from .api import (
     DawarichClient,
     DawarichConnectionError,
     DawarichError,
+    DawarichForbidden,
     DawarichNotSupported,
     DawarichRateLimited,
 )
@@ -70,6 +71,7 @@ from .parsing import (
     normalize_tracks,
     normalize_flights,
     merge_flights,
+    merge_trip,
     normalize_visits,
     point_times,
     residency_top,
@@ -88,6 +90,14 @@ TRIP_PAGE_SIZE = 2000
 MAX_TRIPS_STORED = 300
 MIN_TRIP = timedelta(hours=3)
 PRESENCE_GRACE = timedelta(hours=1)
+# Tracking apps go to sleep on arrival and upload the last minutes with the next move, so the newest
+# point is often still on the way home. Staying put since at most this long after it is no outage.
+SETTLE_LIMIT = timedelta(hours=1)
+SETTLE_EARLY = timedelta(minutes=15)
+SETTLE_ZONE_RADIUS = 500  # metres
+RETRY_UNSUPPORTED = timedelta(hours=24)
+STATS_RETRY = timedelta(hours=1)
+TRIP_REFRESH_SIZE = 10000
 STORE_VERSION = 1
 MIN_SERVER_VERSION = (1, 0)
 
@@ -142,7 +152,7 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         self.forwarder: Any = None
         self._slow_at: datetime | None = None
         self._slow: dict[str, Any] = {}
-        self._unsupported: set[str] = set()
+        self._unsupported: dict[str, datetime] = {}
         self._quality_at: datetime | None = None
         self._times: list[datetime] = []
         self._prev: DawarichData | None = None
@@ -157,8 +167,12 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         self._pending_events: list[tuple[str, str, dict[str, Any]]] = []
         self._confirm_tried: set[Any] = set()
         self._stats_day: Any = None
+        self._stats_retry_at: datetime | None = None
         self._skip_delay_once = False
         self._presence_bad_since: datetime | None = None
+        # where the presence entity has been staying: {"entity_id", "latitude", "longitude", "zone", "since", "seen"}
+        self._settled: dict[str, Any] | None = None
+        self._stays: list[tuple[datetime, datetime]] = []  # finished stays of the last 24 hours
         self._store: Store[dict[str, Any]] = Store(hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}")
 
     async def async_load_store(self) -> None:
@@ -169,6 +183,13 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         delay = stored.get("upload_delay")
         if isinstance(delay, dict) and parse_time(delay.get("point")) and parse_time(delay.get("measured")):
             self._upload_delay = {"minutes": delay.get("minutes"), "point": parse_time(delay["point"]), "measured": parse_time(delay["measured"])}
+        settled = stored.get("settled")
+        if isinstance(settled, dict) and parse_time(settled.get("since")) and parse_time(settled.get("seen")):
+            self._settled = {**settled, "since": parse_time(settled["since"]), "seen": parse_time(settled["seen"])}
+        for stay in stored.get("stays") or []:
+            start, end = (parse_time(stay[0]), parse_time(stay[1])) if len(stay) == 2 else (None, None)
+            if start and end:
+                self._stays.append((start, end))
         # a point that arrived while Home Assistant was down would count the downtime as delay
         self._skip_delay_once = True
 
@@ -177,6 +198,8 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
             "trips": [trip_to_json(t) for t in self._trips],
             "newest_seen": self._newest_seen.isoformat() if self._newest_seen else None,
             "upload_delay": trip_to_json(self._upload_delay) if self._upload_delay else None,
+            "settled": trip_to_json(self._settled) if self._settled else None,
+            "stays": [[start.isoformat(), end.isoformat()] for start, end in self._stays],
         }
 
     async def async_save_store(self) -> None:
@@ -188,22 +211,32 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         await self._store.async_save(self._store_data())
 
     async def _optional(self, key: str, coro: Any) -> Any:
-        """Run an optional endpoint; remember 404s so we stop asking."""
-        if key in self._unsupported:
+        """Run an optional endpoint; after a 404 or 403 ask again only once a day."""
+        now = dt_util.utcnow()
+        since = self._unsupported.get(key)
+        if since is not None and now - since < RETRY_UNSUPPORTED:
             coro.close()
             return None
         try:
-            return await coro
-        except DawarichNotSupported:
-            _LOGGER.info("Dawarich endpoint for %s not available on this server, skipping", key)
-            self._unsupported.add(key)
+            result = await coro
+        except (DawarichNotSupported, DawarichForbidden) as err:
+            if key == "digest" and isinstance(err, DawarichNotSupported):
+                return None  # no digest for this year yet (every January) – the endpoint itself exists
+            if since is None:
+                _LOGGER.info("Dawarich endpoint for %s not available for this server or account, skipping", key)
+            self._unsupported[key] = now
         except DawarichAuthError:
-            if key in ("family", "photos"):  # feature not enabled for this account (experimental)
-                self._unsupported.add(key)
+            if key == "photos":  # Dawarich answers 401 when no photo service is connected
+                self._unsupported[key] = now
                 return None
+            raise
+        except DawarichRateLimited:
             raise
         except DawarichError as err:
             _LOGGER.debug("Optional endpoint %s failed: %s", key, err)
+        else:
+            self._unsupported.pop(key, None)
+            return result
         return None
 
     async def _async_update_data(self) -> DawarichData:
@@ -225,7 +258,7 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
                 "flights", self.client.flights(dt_util.start_of_local_day() - timedelta(days=1), now)
             )
             if self._quality_at is None or now - self._quality_at >= QUALITY_INTERVAL:
-                times_raw = await self._optional("quality", self.client.points_window(now - timedelta(hours=24), now))
+                times_raw = await self._optional("quality", self.client.all_points(now - timedelta(hours=24), now))
                 if times_raw is not None:
                     self._times = point_times(times_raw)
                     self._quality_at = now
@@ -267,6 +300,7 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         times = list(self._times)
         if last_point and (not times or last_point["timestamp"] > times[-1]):
             times.append(last_point["timestamp"])
+        store_delay = 1800  # only so that a restart knows how long the presence entity has been staying
         if last_point:
             newest = last_point["timestamp"]
             if self._newest_seen is not None and newest > self._newest_seen and not self._skip_delay_once:
@@ -278,7 +312,7 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
                 }
             if self._newest_seen is None or newest > self._newest_seen:
                 self._newest_seen = newest
-                self._store.async_delay_save(self._store_data, 120)
+                store_delay = 120
         self._skip_delay_once = False
         try:
             await self._update_trip(last_point, now)
@@ -297,7 +331,19 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
             self._presence(),
             visits,
         )
+        settled = self._track_presence(now, stale_hours)
+        if (
+            stationary is None
+            and settled is not None
+            and last_point
+            and last_point["latitude"] is not None
+            and last_point["longitude"] is not None
+            and -SETTLE_EARLY <= settled["since"] - last_point["timestamp"] <= SETTLE_LIMIT
+        ):
+            away = distance_m(last_point["latitude"], last_point["longitude"], settled["latitude"], settled["longitude"])
+            stationary = {"source": "entity", "distance_m": round(away)}
         self._check_presence(now, stale_hours)
+        self._store.async_delay_save(self._store_data, store_delay)
 
         flights = normalize_flights(flights_raw) if flights_raw is not None else []
         data = DawarichData(
@@ -327,6 +373,9 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
                     [(v["start"], v["end"] or now) for v in visits if v["status"] != "declined"]
                     # in the air the phone is in flight mode: a flight is no gap
                     + [(f["start"], f["end"]) for f in flights if f["end"] is not None]
+                    # the presence entity did not move: nothing to record
+                    + self._stays
+                    + ([(settled["since"], now)] if settled is not None else [])
                     # standing still at the last point: the silence since then is no gap
                     + ([(last_point["timestamp"], now)] if stationary is not None and last_point else []),
                     stationary is not None,
@@ -354,6 +403,7 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
         if (
             opts.get(CONF_IMPORT_STATISTICS, DEFAULT_IMPORT_STATISTICS)
             and self._stats_day != local_now.date()
+            and (self._stats_retry_at is None or now >= self._stats_retry_at)
             and "recorder" in self.hass.config.components
         ):
             self._stats_day = local_now.date()
@@ -457,9 +507,12 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
                 self._pending_events.append(("region", "trip_started", _trip_event(self._trip["summary"])))
         else:
             start = self._trip["start"] or now - timedelta(days=TRIP_SEARCH_DAYS)
-            raw = await self.client.points_window(start, now, 10000)
-            points = [p for p in (normalize_point(r) for r in _items(raw)) if p]
-            self._trip["summary"] = trip_summary(points, home, self._trip["start"], now, language)
+            raw = _items(await self.client.points_window(start, now, TRIP_REFRESH_SIZE))
+            points = [p for p in (normalize_point(r) for r in raw) if p]
+            summary = trip_summary(points, home, self._trip["start"], now, language)
+            if len(raw) >= TRIP_REFRESH_SIZE:  # long trip: the first days are no longer in this window
+                summary = merge_trip(self._trip["summary"], summary)
+            self._trip["summary"] = summary
         self._trip_at = now
 
     async def _auto_confirm(self, visits: list[dict[str, Any]]) -> None:
@@ -497,8 +550,11 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
             try:
                 raw = await self.client.insights(item["year"])
             except DawarichError as err:
-                _LOGGER.debug("Statistics: insights for %s failed: %s", item["year"], err)
-                continue
+                # The sums are cumulative: without this year every later sum would be too low.
+                _LOGGER.debug("Statistics: insights for %s failed, trying again later: %s", item["year"], err)
+                self._stats_day = None
+                self._stats_retry_at = dt_util.utcnow() + STATS_RETRY
+                return
             days.update(daily_distance(raw if isinstance(raw, dict) else None, today)["days"])
         rows = distance_statistics(days, dt_util.get_default_time_zone())
         if not rows:
@@ -534,7 +590,41 @@ class DawarichCoordinator(DataUpdateCoordinator[DawarichData]):
             "accuracy": as_float(attrs.get("gps_accuracy")),
             # last_reported moves on every report, even when a phone lying still sends the same position
             "updated": getattr(state, "last_reported", None) or state.last_updated,
+            "zone": None if state.state in ("not_home", "unknown", "unavailable") else state.state,
         }
+
+    def _track_presence(self, now: datetime, stale_hours: float) -> dict[str, Any] | None:
+        """Remember since when the presence entity stays where it is; None without a usable position."""
+        self._stays = [s for s in self._stays if s[1] > now - timedelta(hours=24)]
+        pos = self._presence()
+        if (
+            pos is None
+            or pos["latitude"] is None
+            or pos["longitude"] is None
+            or now - pos["updated"] > timedelta(hours=stale_hours)
+        ):
+            return None
+        entity_id = self.config_entry.options.get(CONF_PRESENCE_ENTITY)
+        cur = self._settled
+        if cur is not None and cur.get("entity_id") != entity_id:  # another entity was chosen in the options
+            cur, self._stays = None, []
+        # not seen for a while (Home Assistant was down): nobody knows whether it moved
+        max_gap = max(timedelta(hours=1), 3 * (self.update_interval or timedelta(0)))
+        if cur is not None and now - cur["seen"] <= max_gap:
+            # inside one zone the position may jump further, but a zone can also be a whole town
+            same_zone = pos["zone"] is not None and pos["zone"] == cur.get("zone")
+            limit = SETTLE_ZONE_RADIUS if same_zone else STATIONARY_MIN_RADIUS
+            moved = distance_m(cur["latitude"], cur["longitude"], pos["latitude"], pos["longitude"])
+            if moved <= limit + (pos["accuracy"] or 0):
+                cur["seen"] = now
+                return cur
+        if cur is not None and cur["seen"] > cur["since"]:
+            self._stays.append((cur["since"], cur["seen"]))
+        self._settled = {
+            "entity_id": entity_id, "latitude": pos["latitude"], "longitude": pos["longitude"], "zone": pos["zone"],
+            "since": now, "seen": now,
+        }
+        return self._settled
 
     def _check_presence(self, now: datetime, stale_hours: float) -> None:
         """Repair notice when the presence entity gives no usable position for an hour.

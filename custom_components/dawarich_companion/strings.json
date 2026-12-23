@@ -32,6 +32,7 @@
     },
     "error": {
       "cannot_connect": "Cannot reach the server.",
+      "not_dawarich": "This address does not answer like a Dawarich server.",
       "invalid_auth": "Invalid API key.",
       "unknown": "Unexpected error."
     },

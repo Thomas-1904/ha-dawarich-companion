@@ -8,8 +8,9 @@ from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import CONF_API_KEY, CONF_URL, Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .api import DawarichClient
@@ -27,7 +28,7 @@ from .const import (
     DOMAIN,
     VERSION,
 )
-from .coordinator import DawarichConfigEntry, DawarichCoordinator
+from .coordinator import STORE_VERSION, DawarichConfigEntry, DawarichCoordinator
 from .forward import PointForwarder
 from .sentences import async_refresh_installed_sentences
 from .services import async_setup_services
@@ -95,6 +96,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: DawarichConfigEntry) ->
     """Unload a config entry."""
     await entry.runtime_data.async_save_store()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: DawarichConfigEntry) -> None:
+    """Clean up when the account is removed: stored trips and open repair notices."""
+    await Store(hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}").async_remove()
+    for domain, issue_id in list(ir.async_get(hass).issues):
+        if domain == DOMAIN and entry.entry_id in issue_id:
+            ir.async_delete_issue(hass, domain, issue_id)
 
 
 async def _async_reload(hass: HomeAssistant, entry: DawarichConfigEntry) -> None:

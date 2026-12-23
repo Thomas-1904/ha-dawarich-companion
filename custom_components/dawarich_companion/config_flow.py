@@ -24,7 +24,14 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
-from .api import DawarichAuthError, DawarichClient, DawarichConnectionError, DawarichError
+from .api import (
+    DawarichAuthError,
+    DawarichClient,
+    DawarichConnectionError,
+    DawarichError,
+    DawarichForbidden,
+    DawarichUnexpectedResponse,
+)
 from .const import (
     CONF_FORWARD_ENTITIES,
     CONF_FORWARD_MIN_DISTANCE,
@@ -65,18 +72,23 @@ class DawarichCompanionConfigFlow(ConfigFlow, domain=DOMAIN):
         session = async_get_clientsession(self.hass, verify_ssl=verify_ssl)
         client = DawarichClient(session, url, api_key, verify_ssl)
         try:
-            await client.stats()
-        except DawarichAuthError:
+            stats = await client.stats()
+        except (DawarichAuthError, DawarichForbidden):
             return {"base": "invalid_auth"}, None
+        except DawarichUnexpectedResponse:
+            return {"base": "not_dawarich"}, None
         except DawarichConnectionError:
             return {"base": "cannot_connect"}, None
         except DawarichError:
             _LOGGER.exception("Unexpected Dawarich response")
             return {"base": "unknown"}, None
+        if not isinstance(stats, dict) or "totalDistanceKm" not in stats:
+            return {"base": "not_dawarich"}, None
         label = None
         try:
             me = await client.me()
-            user = (me or {}).get("user") or me or {}
+            me = me if isinstance(me, dict) else {}
+            user = me.get("user") if isinstance(me.get("user"), dict) else me
             label = user.get("email")
         except DawarichError:
             label = None

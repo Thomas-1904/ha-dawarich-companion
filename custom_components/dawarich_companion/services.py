@@ -40,7 +40,7 @@ from .const import (
 )
 from .coordinator import DawarichCoordinator
 from .sentences import async_install_sentences, available_languages
-from .parsing import as_float, as_int, daily_distance, track_km, normalize_flights, normalize_visits, parse_time, overland_feature, thin_positions, visit_to_json
+from .parsing import as_float, daily_distance, forward_point, track_km, normalize_flights, normalize_visits, parse_time, overland_feature, thin_positions, visit_to_json
 
 
 _ENTRY = vol.Optional(ATTR_CONFIG_ENTRY_ID)
@@ -257,17 +257,20 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 attrs = getattr(state, "attributes", None) or {}
                 lat, lon = as_float(attrs.get("latitude")), as_float(attrs.get("longitude"))
                 if lat is not None and lon is not None:
-                    rows.append((state.last_updated, lat, lon, attrs))
+                    point = forward_point(dict(attrs), state.last_updated, state.last_updated)
+                    if point is not None:
+                        rows.append((point["when"], lat, lon, point))
             found += len(rows)
             for i in thin_positions([(r[0], r[1], r[2]) for r in rows], call.data["min_distance"]):
-                when, lat, lon, attrs = rows[i]
+                when, lat, lon, point = rows[i]
                 features.append(
                     overland_feature(
                         lat, lon, when, device_id=entity_id,
-                        accuracy=as_float(attrs.get("gps_accuracy")),
-                        altitude=as_float(attrs.get("altitude")),
-                        speed=as_float(attrs.get("speed")),
-                        battery=as_int(attrs.get("battery_level")),
+                        accuracy=point["accuracy"],
+                        altitude=point["altitude"],
+                        speed=point["speed"],
+                        battery=point["battery"],
+                        vertical_accuracy=point["vertical_accuracy"],
                     )
                 )
         sent = 0

@@ -414,6 +414,18 @@ def merge_flights(tracks: list[dict[str, Any]], flights: list[dict[str, Any]]) -
     return sorted(kept + flights, key=lambda t: t["start"])
 
 
+def merge_trip(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
+    """Trip summary built from the newest points only, completed with what an earlier one already knew."""
+    out = dict(new)
+    seen = {c["code"] for c in old.get("countries") or []}
+    out["countries"] = [*(old.get("countries") or []), *(c for c in new.get("countries") or [] if c["code"] not in seen)]
+    out["cities"] = list(dict.fromkeys([*(old.get("cities") or []), *(new.get("cities") or [])]))[:30]
+    if (old.get("farthest_km") or 0) > (new.get("farthest_km") or 0):
+        for key in ("farthest_km", "destination", "country", "country_code", "flag"):
+            out[key] = old.get(key)
+    return out
+
+
 def point_times(raw: Any) -> list[datetime]:
     """Timestamps of a /points response, sorted ascending."""
     items = raw.get("points", raw.get("data", [])) if isinstance(raw, dict) else raw

@@ -61,7 +61,15 @@ class PointForwarder:
         for entity_id in self.entity_ids:
             if (state := self.hass.states.get(entity_id)) is not None:
                 self._check_available(entity_id, state)
-        return async_track_state_change_event(self.hass, self.entity_ids, self._changed)
+        unsub = async_track_state_change_event(self.hass, self.entity_ids, self._changed)
+
+        @callback
+        def stop() -> None:
+            unsub()
+            for entity_id in self.entity_ids:  # a tracker taken off the list must not leave its notice behind
+                ir.async_delete_issue(self.hass, DOMAIN, self._issue_id(entity_id))
+
+        return stop
 
     def _issue_id(self, entity_id: str) -> str:
         return f"forward_unavailable_{self.entry_id}_{entity_id}"

@@ -78,14 +78,17 @@ class FakeClient:
     async def family_locations(self):
         return []
 
-    async def tracks(self, start, end, per_page=100):
+    async def tracks(self, start, end, per_page=None):
         return {"type": "FeatureCollection", "features": []}
 
     async def flights(self, start, end):
         return {"type": "FeatureCollection", "features": self.flights_features}
 
-    async def points_window(self, start, end, per_page=2000, page=1):
+    async def points_window(self, start, end, per_page=2000, page=1, slim=False):
         return self.history if page == 1 else []
+
+    async def all_points(self, start, end):
+        return self.history
 
     async def residency(self, year):
         return {"countries": [{"country_name": "Germany", "iso_a2": "DE", "days": 300}]}
@@ -359,3 +362,161 @@ async def test_airtrail_flight_counts_as_trip(hass: HomeAssistant, fake: FakeCli
     last = _state(hass, entry, "sensor", "last_trip")
     assert float(last.state) == 500
     assert last.attributes["mode"] == "flying" and last.attributes["flight"]["to"] == "DUS"
+
+
+async def test_arrived_home_after_the_last_point(hass: HomeAssistant, fake: FakeClient) -> None:
+    """The app sleeps on arrival: the newest point is still on the way, the phone has been home ever since."""
+    entry = await _setup(hass, {CONF_PRESENCE_ENTITY: "device_tracker.phone"})
+    coordinator = entry.runtime_data
+    now = dt_util.utcnow()
+    fake.newest = _point(now - timedelta(hours=8), HOME[0] + 0.03, HOME[1], "Monheim", "DE")  # 3.3 km from home
+    home = {"latitude": HOME[0], "longitude": HOME[1], "gps_accuracy": 10}
+    hass.states.async_set("device_tracker.phone", "home", home)
+    coordinator._settled = {
+        "entity_id": "device_tracker.phone", "latitude": HOME[0], "longitude": HOME[1], "zone": "home",
+        "since": now - timedelta(hours=7, minutes=45), "seen": now - timedelta(minutes=10),
+    }
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert _state(hass, entry, "binary_sensor", "tracking_active").state == "on"
+    assert _state(hass, entry, "sensor", "tracking_quality").state == "stationary"
+
+    # Kept over a reload.
+    hass.config.components.remove("recorder")
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+    assert _state(hass, entry, "binary_sensor", "tracking_active").state == "on"
+
+    # The phone leaves without new points: tracking really stopped.
+    hass.states.async_set("device_tracker.phone", "not_home", {**home, "latitude": HOME[0] - 0.05})
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert _state(hass, entry, "binary_sensor", "tracking_active").state == "off"
+
+    # Coming home hours after the last point does not hide the outage either.
+    hass.states.async_set("device_tracker.phone", "home", home)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert _state(hass, entry, "binary_sensor", "tracking_active").state == "off"
+
+
+async def test_stay_is_no_gap(hass: HomeAssistant, fake: FakeClient) -> None:
+    """Hours at home without points, followed by new ones: covered by the presence entity."""
+    entry = await _setup(hass, {CONF_PRESENCE_ENTITY: "device_tracker.phone"})
+    coordinator = entry.runtime_data
+    now = dt_util.utcnow()
+    ago = lambda h: _point(now - timedelta(hours=h), *EGYPT, "Makadi Bay", "EG")  # noqa: E731
+    fake.newest = ago(0.1)
+    fake.history = [ago(h / 2) for h in range(0, 48) if not 4 < h < 22]
+    coordinator._stays = []
+    coordinator._settled = None
+    coordinator._quality_at = None
+    await coordinator.async_refresh()
+    assert coordinator.data.quality["quality"] == "patchy"
+    coordinator._stays = [(now - timedelta(hours=11), now - timedelta(hours=2))]
+    await coordinator.async_refresh()
+    assert coordinator.data.quality["quality"] == "good"
+
+
+async def test_new_year_without_digest(hass: HomeAssistant, fake: FakeClient) -> None:
+    """In January there is no digest yet; it must be picked up as soon as Dawarich has one."""
+    from custom_components.dawarich_companion.api import DawarichNotSupported  # noqa: PLC0415
+
+    good = fake.digest
+
+    async def missing(year):
+        raise DawarichNotSupported("digest")
+
+    fake.digest = missing
+    entry = await _setup(hass, {})
+    assert _state(hass, entry, "sensor", "co2_this_year").state == "unknown"
+    fake.digest = good
+    entry.runtime_data._slow_at = None
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert float(_state(hass, entry, "sensor", "co2_this_year").state) == 7.5
+
+
+async def test_plan_without_residency(hass: HomeAssistant, fake: FakeClient) -> None:
+    """403 on one endpoint (Dawarich Cloud Lite) only switches that feature off."""
+    from custom_components.dawarich_companion.api import DawarichForbidden  # noqa: PLC0415
+
+    async def forbidden(year):
+        raise DawarichForbidden("residency")
+
+    good = fake.residency
+    fake.residency = forbidden
+    entry = await _setup(hass, {})
+    assert not hass.config_entries.flow.async_progress()
+    assert _state(hass, entry, "sensor", "top_country_year").state == "unavailable"
+    assert float(_state(hass, entry, "sensor", "total_distance").state) == 9000
+
+    # Asked again after a day, so an upgrade is noticed without a restart.
+    fake.residency = good
+    coordinator = entry.runtime_data
+    coordinator._slow_at = None
+    await coordinator.async_refresh()
+    assert coordinator.data.residency is None
+    coordinator._unsupported["residency"] -= timedelta(days=2)
+    coordinator._slow_at = None
+    await coordinator.async_refresh()
+    assert coordinator.data.residency is not None and "residency" not in coordinator.data.unsupported
+
+
+async def test_statistics_need_every_year(hass: HomeAssistant, fake: FakeClient) -> None:
+    """The sums are cumulative: a year that failed to load must not be left out."""
+    from custom_components.dawarich_companion.api import DawarichConnectionError  # noqa: PLC0415
+
+    good = fake.insights
+
+    async def flaky(year):
+        if year != fake.now.year:
+            raise DawarichConnectionError("insights")
+        return await good(year)
+
+    fake.insights = flaky
+    entry = await _setup(hass, {})
+    entry.stats_mock.assert_not_called()
+    coordinator = entry.runtime_data
+    assert coordinator._stats_day is None and coordinator._stats_retry_at is not None
+
+
+async def test_cleanup(hass: HomeAssistant, fake: FakeClient) -> None:
+    """Notices of a forwarded tracker disappear with the option and with the account."""
+    from homeassistant.helpers import issue_registry as ir  # noqa: PLC0415
+
+    from custom_components.dawarich_companion.const import CONF_FORWARD_ENTITIES  # noqa: PLC0415
+
+    hass.states.async_set("device_tracker.car", "unavailable", {})
+    entry = await _setup(hass, {CONF_FORWARD_ENTITIES: ["device_tracker.car"]})
+    issue_id = f"forward_unavailable_{entry.entry_id}_device_tracker.car"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    hass.config.components.remove("recorder")
+    hass.config_entries.async_update_entry(entry, options={CONF_FORWARD_ENTITIES: []})
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert not [i for d, i in ir.async_get(hass).issues if d == DOMAIN]
+
+
+async def test_calendar_shows_overnight_stay(hass: HomeAssistant, fake: FakeClient) -> None:
+    """Dawarich filters visits by their start; a stay from the evening before belongs to the day as well."""
+    from custom_components.dawarich_companion.calendar import VisitsCalendar  # noqa: PLC0415
+
+    entry = await _setup(hass, {})
+    day = dt_util.start_of_local_day()
+    rows = [
+        {"id": 1, "status": "confirmed", "name": "Old", "started_at": (day - timedelta(hours=9)).isoformat(),
+         "ended_at": (day - timedelta(hours=8)).isoformat()},
+        {"id": 2, "status": "confirmed", "name": None, "started_at": (day - timedelta(hours=3)).isoformat(),
+         "ended_at": (day + timedelta(hours=7)).isoformat()},
+    ]
+
+    async def visits(start, end):
+        return [r for r in rows if start <= dt_util.parse_datetime(r["started_at"]) <= end]
+
+    fake.visits = visits
+    events = await VisitsCalendar(entry.runtime_data).async_get_events(hass, day, day + timedelta(days=1))
+    assert [e.uid for e in events] == ["2"] and events[0].summary == "Visit"

@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --check custom_components/dawarich_companion/frontend/dawarich-timeline-card.js
+      - run: for f in custom_components/dawarich_companion/frontend/*.js; do node --check "$f"; done
 
   tests-ha:
     runs-on: ubuntu-latest
@@ -43,4 +43,6 @@ jobs:
         with:
           python-version: "3.14"
       - run: pip install pytest-homeassistant-custom-component hassil pyyaml
+      # The test package does not pin habluetooth; use the version its Home Assistant was built with.
+      - run: pip install -c "$(python -c 'import importlib.util as u, pathlib; print(pathlib.Path(u.find_spec("homeassistant").origin).parent / "package_constraints.txt")')" habluetooth
       - run: python -m pytest -q tests_ha -p no:cacheprovider

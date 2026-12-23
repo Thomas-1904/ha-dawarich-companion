@@ -8,6 +8,26 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ### 🔧 Changed
 - **Year card, flights:** the list shows city names (e.g. *Hurghada ✈ Düsseldorf*) instead of airport codes; the codes move to the line below. The year review has the short airport names as `from_name` / `to_name`.
+- **Endpoints your server or plan does not offer** are asked again once a day instead of only after a restart, so a Dawarich update or a plan change is noticed by itself.
+- **Rate limit (Dawarich Cloud):** after a 429 the integration waits as long as the server asks instead of sending the remaining requests anyway.
+- **Import history** reads time, speed, battery and accuracy the same way as forwarding does (including OwnTracks `velocity` in km/h).
+
+### 🐛 Fixed
+- **False *tracking stopped* after coming home:** tracking apps go to sleep on arrival and upload the last minutes with the next move, so the newest point is often still a few streets or kilometres away. If the *Still-there check* entity has been staying in one place since at most an hour after that point, this now counts as standing still. Leaving that place without new points still raises the alarm.
+- **Tracking quality:** hours in which the *Still-there check* entity did not move are no longer a gap once new points arrive.
+- **Tracking quality with many points:** only the newest 2,000 points of the last 24 hours were read, so frequent tracking looked like a gap. Now all are read, in Dawarich's compact format.
+- **CO₂ and travel modes at the turn of the year:** while Dawarich has no digest for the new year, the integration stopped asking until the next restart. Now the values appear as soon as the digest exists.
+- **Dawarich Cloud Lite:** an endpoint that needs a higher plan (403) no longer asks for a new API key; only that feature is skipped.
+- **Get tracks** returned at most 100 tracks, silently dropping the oldest of a longer period. Now it returns all of them.
+- **Distance statistics:** if one year could not be loaded, the import left it out and the running total dropped. Now the import waits and tries again.
+- **Long trips:** countries, cities and the farthest point of the first days were lost once a trip had more than 10,000 points.
+- **Visits calendar:** a stay that began the evening before was missing on the next day. Unnamed visits are called *Visit* in English instead of *Besuch*.
+- **Setup:** an address that is not a Dawarich server is now reported as such; before, a web page could be accepted or end in an unknown error.
+- **Sending through a redirect** (e.g. `http://` to `https://`) looked successful although nothing was stored. It is now reported as an error.
+- **Repair notices** of a forwarded tracker disappear when you take it off the list, and removing the account cleans up its stored data.
+
+### 🧰 Maintenance
+- Checked against Dawarich 1.26.1 and Home Assistant 2026.12.3. New tests for the API client, plan limits, the turn of the year and arrivals.
 
 ## 2026.12.12 – 2026-12-14
 

@@ -18,6 +18,7 @@ from .parsing import normalize_visits
 _LOGGER = logging.getLogger(__name__)
 
 PARALLEL_UPDATES = 0
+LOOK_BACK = timedelta(days=3)
 
 
 async def async_setup_entry(
@@ -27,7 +28,7 @@ async def async_setup_entry(
     async_add_entities([VisitsCalendar(entry.runtime_data), TripsCalendar(entry.runtime_data)])
 
 
-def _event(visit: dict) -> CalendarEvent:
+def _event(visit: dict, language: str = "en") -> CalendarEvent:
     end = visit["end"] or dt_util.utcnow()
     if end <= visit["start"]:
         end = visit["start"] + timedelta(minutes=1)
@@ -36,7 +37,7 @@ def _event(visit: dict) -> CalendarEvent:
     return CalendarEvent(
         start=dt_util.as_local(visit["start"]),
         end=dt_util.as_local(end),
-        summary=visit["short_name"] or "Besuch",
+        summary=visit["short_name"] or ("Besuch" if language.startswith("de") else "Visit"),
         description=description,
         location=location,
         uid=str(visit["id"]) if visit.get("id") is not None else None,
@@ -56,15 +57,20 @@ class VisitsCalendar(DawarichEntity, CalendarEntity):
             return None
         now = dt_util.utcnow()
         current = [v for v in visits if v["start"] <= now and (v["end"] is None or v["end"] >= now)]
-        return _event((current or visits)[-1])
+        return _event((current or visits)[-1], self.coordinator.data.language)
 
     async def async_get_events(self, hass: HomeAssistant, start_date: datetime, end_date: datetime) -> list[CalendarEvent]:
         try:
-            raw = await self.coordinator.client.visits(start_date, end_date)
+            # Dawarich filters by the start of a visit: look back for stays that began earlier (overnight)
+            raw = await self.coordinator.client.visits(start_date - LOOK_BACK, end_date)
         except DawarichError as err:
             _LOGGER.warning("Could not load Dawarich visits: %s", err)
             return []
-        return [_event(v) for v in normalize_visits(raw) if v["status"] != "declined"]
+        return [
+            _event(v, self.coordinator.data.language)
+            for v in normalize_visits(raw)
+            if v["status"] != "declined" and (v["end"] is None or v["end"] > start_date)
+        ]
 
 
 def _trip_event(trip: dict, now: datetime) -> CalendarEvent | None:

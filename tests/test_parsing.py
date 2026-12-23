@@ -388,3 +388,15 @@ def test_airport_short():
     assert parsing.airport_short("London Heathrow Airport") == "London Heathrow"
     assert parsing.airport_short("Airport") == "Airport"
     assert parsing.airport_short(None) is None
+
+
+def test_merge_trip_keeps_the_first_days():
+    old = {"countries": [{"code": "DE"}, {"code": "AT"}], "cities": ["Köln", "Wien"], "farthest_km": 900.0,
+           "destination": "Wien", "country": "Österreich", "country_code": "AT", "flag": "🇦🇹", "days": 5}
+    new = {"countries": [{"code": "AT"}, {"code": "IT"}], "cities": ["Wien", "Triest"], "farthest_km": 800.0,
+           "destination": "Triest", "country": "Italien", "country_code": "IT", "flag": "🇮🇹", "days": 12}
+    out = parsing.merge_trip(old, new)
+    assert [c["code"] for c in out["countries"]] == ["DE", "AT", "IT"]
+    assert out["cities"] == ["Köln", "Wien", "Triest"]
+    assert out["destination"] == "Wien" and out["farthest_km"] == 900.0 and out["days"] == 12
+    assert parsing.merge_trip(old, {**new, "farthest_km": 1200.0})["destination"] == "Triest"

@@ -10,7 +10,12 @@ from homeassistant.const import CONF_API_KEY, CONF_URL
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from custom_components.dawarich_companion.api import DawarichAuthError, DawarichConnectionError
+from custom_components.dawarich_companion.api import (
+    DawarichAuthError,
+    DawarichConnectionError,
+    DawarichForbidden,
+    DawarichUnexpectedResponse,
+)
 from custom_components.dawarich_companion.const import CONF_VERIFY_SSL, DOMAIN
 
 USER_INPUT = {CONF_URL: "https://dawarich.example/", CONF_API_KEY: "secret-key-123456", CONF_VERIFY_SSL: True}
@@ -42,7 +47,12 @@ async def test_user_flow(hass: HomeAssistant, client) -> None:
     assert result["result"].unique_id == "https://dawarich.example|me@example.org"
 
 
-@pytest.mark.parametrize(("error", "key"), [(DawarichAuthError("x"), "invalid_auth"), (DawarichConnectionError("x"), "cannot_connect")])
+@pytest.mark.parametrize(("error", "key"), [
+    (DawarichAuthError("x"), "invalid_auth"),
+    (DawarichForbidden("x"), "invalid_auth"),
+    (DawarichConnectionError("x"), "cannot_connect"),
+    (DawarichUnexpectedResponse("x"), "not_dawarich"),
+])
 async def test_user_flow_errors(hass: HomeAssistant, client, error, key) -> None:
     client.stats.side_effect = error
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})

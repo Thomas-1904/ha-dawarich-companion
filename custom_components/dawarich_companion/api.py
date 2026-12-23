@@ -12,6 +12,9 @@ from aiohttp import ClientError, ClientResponseError, ClientSession, ClientTimeo
 _LOGGER = logging.getLogger(__name__)
 
 TIMEOUT = ClientTimeout(total=30)
+TRACKS_PAGE_SIZE = 500
+POINTS_PAGE_SIZE = 10000  # the most Dawarich returns at once
+MAX_PAGES = 20
 
 
 class DawarichError(Exception):
@@ -20,6 +23,14 @@ class DawarichError(Exception):
 
 class DawarichAuthError(DawarichError):
     """Invalid API key."""
+
+
+class DawarichForbidden(DawarichError):
+    """Valid key, but not allowed: feature switched off or not part of the plan (403)."""
+
+
+class DawarichUnexpectedResponse(DawarichError):
+    """The answer does not come from the Dawarich API (e.g. a web page of another service)."""
 
 
 class DawarichConnectionError(DawarichError):
@@ -78,12 +89,18 @@ class DawarichClient:
                 headers=headers,
                 ssl=self._ssl,
                 timeout=TIMEOUT,
+                # A redirected write would silently turn into a GET and look like a success.
+                allow_redirects=method == "GET",
             ) as resp:
                 version = resp.headers.get("X-Dawarich-Version")
                 if version:
                     self.server_version = version
-                if resp.status in (401, 403):
+                if resp.status == 401:
                     raise DawarichAuthError(f"{path}: {resp.status}")
+                if resp.status == 403:
+                    raise DawarichForbidden(f"{path}: {resp.status}")
+                if 300 <= resp.status < 400 and resp.status != 304:
+                    raise DawarichError(f"{path}: redirected ({resp.status}) – enter the final server address")
                 if resp.status == 404:
                     raise DawarichNotSupported(path)
                 if resp.status == 429:
@@ -96,9 +113,12 @@ class DawarichClient:
                     return None
                 resp.raise_for_status()
                 if "json" not in resp.headers.get("Content-Type", ""):
-                    return await resp.text()
-                return await resp.json()
-        except (DawarichAuthError, DawarichNotSupported, DawarichRateLimited):
+                    raise DawarichUnexpectedResponse(f"{path}: no JSON – is this a Dawarich server?")
+                try:
+                    return await resp.json()
+                except ValueError as err:
+                    raise DawarichUnexpectedResponse(f"{path}: invalid JSON") from err
+        except DawarichError:
             raise
         except ClientResponseError as err:
             raise DawarichError(f"{path}: {err.status}") from err
@@ -139,13 +159,23 @@ class DawarichClient:
         """PATCH /api/v1/visits/{id}."""
         return await self._request("PATCH", f"/api/v1/visits/{visit_id}", json={"visit": fields})
 
-    async def tracks(self, start: datetime, end: datetime, per_page: int = 100) -> Any:
-        """GET /api/v1/tracks (GeoJSON FeatureCollection)."""
-        return await self._request(
-            "GET",
-            "/api/v1/tracks",
-            params={"start_at": _iso(start), "end_at": _iso(end), "per_page": per_page, "page": 1},
-        )
+    async def tracks(self, start: datetime, end: datetime, per_page: int | None = None) -> Any:
+        """GET /api/v1/tracks (GeoJSON FeatureCollection): every page, or only the first ``per_page`` tracks."""
+        size = per_page or TRACKS_PAGE_SIZE
+        features: list[Any] = []
+        for page in range(1, MAX_PAGES + 1):
+            data = await self._request(
+                "GET",
+                "/api/v1/tracks",
+                params={"start_at": _iso(start), "end_at": _iso(end), "per_page": size, "page": page},
+            )
+            batch = data.get("features") if isinstance(data, dict) else None
+            if batch is None:
+                return data
+            features.extend(batch)
+            if per_page is not None or len(batch) < size:
+                break
+        return {"type": "FeatureCollection", "features": features}
 
     async def flights(self, start: datetime, end: datetime) -> Any:
         """GET /api/v1/flights (GeoJSON FeatureCollection of AirTrail flights synced into Dawarich)."""
@@ -189,13 +219,13 @@ class DawarichClient:
                 ssl=self._ssl,
                 timeout=TIMEOUT,
             ) as resp:
-                if resp.status in (401, 403):
+                if resp.status == 401:
                     raise DawarichAuthError("thumbnail")
                 resp.raise_for_status()
                 if "image" not in resp.headers.get("Content-Type", ""):
                     raise DawarichError("thumbnail: no image")
                 return await resp.read()
-        except (DawarichError,):
+        except DawarichError:
             raise
         except (ClientError, asyncio.TimeoutError) as err:
             raise DawarichConnectionError(f"thumbnail: {err}") from err
@@ -217,13 +247,25 @@ class DawarichClient:
         """GET /api/v1/insights."""
         return await self._request("GET", "/api/v1/insights", params={"year": year, "distance_unit": "km"})
 
-    async def points_window(self, start: datetime, end: datetime, per_page: int = 2000, page: int = 1) -> Any:
-        """GET /api/v1/points for a window (newest first)."""
-        return await self._request(
-            "GET",
-            "/api/v1/points",
-            params={"start_at": _iso(start), "end_at": _iso(end), "order": "desc", "per_page": per_page, "page": page},
-        )
+    async def points_window(
+        self, start: datetime, end: datetime, per_page: int = 2000, page: int = 1, slim: bool = False
+    ) -> Any:
+        """GET /api/v1/points for a window (newest first); ``slim`` leaves out address and raw details."""
+        params = {"start_at": _iso(start), "end_at": _iso(end), "order": "desc", "per_page": per_page, "page": page}
+        if slim:
+            params["slim"] = "true"
+        return await self._request("GET", "/api/v1/points", params=params)
+
+    async def all_points(self, start: datetime, end: datetime) -> list[dict[str, Any]]:
+        """Every point of a window in the slim format (newest first)."""
+        points: list[dict[str, Any]] = []
+        for page in range(1, MAX_PAGES + 1):
+            data = await self.points_window(start, end, POINTS_PAGE_SIZE, page, slim=True)
+            batch = data if isinstance(data, list) else (data or {}).get("points") or []
+            points.extend(batch)
+            if len(batch) < POINTS_PAGE_SIZE:
+                break
+        return points
 
     async def areas(self) -> Any:
         """GET /api/v1/areas."""

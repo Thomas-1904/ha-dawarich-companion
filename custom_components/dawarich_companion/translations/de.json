@@ -32,6 +32,7 @@
     },
     "error": {
       "cannot_connect": "Server nicht erreichbar.",
+      "not_dawarich": "Unter dieser Adresse antwortet kein Dawarich-Server.",
       "invalid_auth": "Ungültiger API-Key.",
       "unknown": "Unerwarteter Fehler."
     },
