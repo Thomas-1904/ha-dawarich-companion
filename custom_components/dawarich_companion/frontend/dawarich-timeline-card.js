@@ -68,7 +68,8 @@ class DawarichTimelineCard extends HTMLElement {
     this._loading = true;
     this._render();
     try {
-      const v = await this._call("get_visits", { start: fmt(start), end: fmt(end) });
+      // Dawarich filters visits by their start: look back for stays that began earlier (overnight)
+      const v = await this._call("get_visits", { start: fmt(new Date(start.getTime() - 3 * 86400000)), end: fmt(end) });
       let tracks = [];
       if (this._config.show_tracks) {
         try {
@@ -77,7 +78,7 @@ class DawarichTimelineCard extends HTMLElement {
           tracks = [];
         }
       }
-      this._cache[day] = { visits: (v.visits || []).filter((x) => x.status !== "declined"), tracks, error: null };
+      this._cache[day] = { visits: (v.visits || []).filter((x) => x.status !== "declined" && (!x.end || new Date(x.end) > start)), tracks, error: null };
     } catch (e) {
       this._cache[day] = { visits: [], tracks: [], error: e?.message || String(e) };
     }

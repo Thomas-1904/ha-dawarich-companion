@@ -108,9 +108,9 @@ class DawarichMapCard extends HTMLElement {
     try {
       const [tr, vi] = await Promise.all([
         this._call("get_tracks", { start: start.toISOString(), end: end.toISOString() }),
-        this._config.show_visits ? this._call("get_visits", { start: start.toISOString(), end: end.toISOString() }) : Promise.resolve({ visits: [] }),
+        this._config.show_visits ? this._call("get_visits", { start: new Date(start.getTime() - 3 * 86400000).toISOString(), end: end.toISOString() }) : Promise.resolve({ visits: [] }),
       ]);
-      this._cache[day] = { t: Date.now(), tracks: tr.tracks || [], visits: (vi.visits || []).filter((v) => v.status !== "declined") };
+      this._cache[day] = { t: Date.now(), tracks: tr.tracks || [], visits: (vi.visits || []).filter((v) => v.status !== "declined" && (!v.end || new Date(v.end) > start)) };
     } catch (e) {
       this._error = true;
     }

@@ -7,7 +7,7 @@ from datetime import datetime
 import logging
 from typing import Any
 
-from aiohttp import ClientError, ClientResponseError, ClientSession, ClientTimeout
+from aiohttp import ClientError, ClientResponse, ClientResponseError, ClientSession, ClientTimeout
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -51,6 +51,18 @@ class DawarichRateLimited(DawarichError):
 
 def _iso(value: datetime) -> str:
     return value.isoformat()
+
+
+async def _reason(resp: ClientResponse) -> str:
+    """Dawarich's own explanation why it refused the input."""
+    try:
+        body = await resp.json()
+    except (ClientError, ValueError):
+        return ""
+    if not isinstance(body, dict):
+        return ""
+    errors = body.get("errors") or body.get("error") or ""
+    return ", ".join(map(str, errors)) if isinstance(errors, list) else str(errors)
 
 
 class DawarichClient:
@@ -102,7 +114,7 @@ class DawarichClient:
                 if 300 <= resp.status < 400 and resp.status != 304:
                     raise DawarichError(f"{path}: redirected ({resp.status}) – enter the final server address")
                 if resp.status == 404:
-                    raise DawarichNotSupported(path)
+                    raise DawarichNotSupported(f"{path}: 404 not found")
                 if resp.status == 429:
                     try:
                         retry = float(resp.headers.get("Retry-After", "60"))
@@ -111,6 +123,8 @@ class DawarichClient:
                     raise DawarichRateLimited(retry)
                 if resp.status == 204:
                     return None
+                if resp.status == 422:
+                    raise DawarichError(f"{path}: 422 {await _reason(resp)}".rstrip())
                 resp.raise_for_status()
                 if "json" not in resp.headers.get("Content-Type", ""):
                     raise DawarichUnexpectedResponse(f"{path}: no JSON – is this a Dawarich server?")
@@ -234,7 +248,8 @@ class DawarichClient:
         self, title: str, body: str | None, latitude: float | None, longitude: float | None, noted_at: datetime
     ) -> Any:
         """POST /api/v1/notes."""
-        note: dict[str, Any] = {"title": title, "body": body or "", "noted_at": _iso(noted_at)}
+        # Dawarich refuses a note without text
+        note: dict[str, Any] = {"title": title, "body": body or title, "noted_at": _iso(noted_at)}
         if latitude is not None and longitude is not None:
             note.update({"latitude": latitude, "longitude": longitude})
         return await self._request("POST", "/api/v1/notes", json={"note": note})

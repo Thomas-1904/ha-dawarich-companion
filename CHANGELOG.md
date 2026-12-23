@@ -21,7 +21,11 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 - **Get tracks** returned at most 100 tracks, silently dropping the oldest of a longer period. Now it returns all of them.
 - **Distance statistics:** if one year could not be loaded, the import left it out and the running total dropped. Now the import waits and tries again.
 - **Long trips:** countries, cities and the farthest point of the first days were lost once a trip had more than 10,000 points.
-- **Visits calendar:** a stay that began the evening before was missing on the next day. Unnamed visits are called *Visit* in English instead of *Besuch*.
+- **Create note** without a text always failed, because Dawarich requires one. The title is now used as the text.
+- **Latest photo:** the time was off by your UTC offset (Immich labels local time as UTC); photos just after midnight could count for the wrong day.
+- **Visits without a place** now have coordinates (the centre of the recorded points), so they appear on the map card and can be confirmed by zone.
+- **Error messages** of actions include the reason Dawarich gives.
+- **Visits calendar, timeline and map card:** a stay that began the evening before was missing on the next day. Unnamed visits are called *Visit* in English instead of *Besuch*.
 - **Setup:** an address that is not a Dawarich server is now reported as such; before, a web page could be accepted or end in an unknown error.
 - **Sending through a redirect** (e.g. `http://` to `https://`) looked successful although nothing was stored. It is now reported as an error.
 - **Repair notices** of a forwarded tracker disappear when you take it off the list, and removing the account cleans up its stored data.

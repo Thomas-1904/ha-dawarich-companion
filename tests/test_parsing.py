@@ -400,3 +400,11 @@ def test_merge_trip_keeps_the_first_days():
     assert out["cities"] == ["Köln", "Wien", "Triest"]
     assert out["destination"] == "Wien" and out["farthest_km"] == 900.0 and out["days"] == 12
     assert parsing.merge_trip(old, {**new, "farthest_km": 1200.0})["destination"] == "Triest"
+
+
+def test_photo_time_and_visit_center():
+    [photo] = parsing.normalize_photos([{"id": "a", "localDateTime": "2026-12-24T00:30:00.000Z", "capturedAt": "2026-12-23T23:30:00.000Z"}])
+    assert photo["taken"] == datetime(2026, 12, 23, 23, 30, tzinfo=timezone.utc)
+    [visit] = parsing.normalize_visits([{"id": 1, "started_at": "2026-12-23T10:00:00Z", "ended_at": "2026-12-23T11:00:00Z",
+                                        "place": None, "center": {"latitude": 51.1, "longitude": 6.9}}])
+    assert (visit["latitude"], visit["longitude"], visit["place_id"]) == (51.1, 6.9, None)

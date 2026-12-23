@@ -102,6 +102,8 @@ def normalize_visit(raw: dict[str, Any]) -> dict[str, Any] | None:
         return None
     end = parse_time(raw.get("ended_at"))
     place = raw.get("place") or {}
+    # without a place Dawarich gives the centre of the recorded points
+    spot = place if place.get("latitude") is not None else (raw.get("center") or {})
     name = raw.get("display_name") or raw.get("custom_name") or raw.get("name") or place.get("name")
     duration = as_float(raw.get("duration"))
     if duration is None and end is not None:
@@ -114,8 +116,8 @@ def normalize_visit(raw: dict[str, Any]) -> dict[str, Any] | None:
         "start": start,
         "end": end,
         "duration_min": None if duration is None else round(duration),
-        "latitude": as_float(place.get("latitude")),
-        "longitude": as_float(place.get("longitude")),
+        "latitude": as_float(spot.get("latitude")),
+        "longitude": as_float(spot.get("longitude")),
         "city": place.get("city"),
         "country": place.get("country"),
         "place_id": place.get("id"),
@@ -212,7 +214,8 @@ def normalize_photos(raw: Any) -> list[dict[str, Any]]:
             {
                 "id": str(p["id"]),
                 "source": p.get("source") or "immich",
-                "taken": parse_time(p.get("localDateTime")),
+                # localDateTime is local time that Immich labels as UTC; capturedAt is the real moment
+                "taken": parse_time(p.get("capturedAt")) or parse_time(p.get("localDateTime")),
                 "city": p.get("city"),
                 "country": p.get("country"),
                 "file": p.get("originalFileName"),
