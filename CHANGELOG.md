@@ -6,6 +6,8 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+## 2026.12.13 – 2026-12-23
+
 ### 🔧 Changed
 - **Year card, flights:** the list shows city names (e.g. *Hurghada ✈ Düsseldorf*) instead of airport codes; the codes move to the line below. The year review has the short airport names as `from_name` / `to_name`.
 - **Endpoints your server or plan does not offer** are asked again once a day instead of only after a restart, so a Dawarich update or a plan change is noticed by itself.
