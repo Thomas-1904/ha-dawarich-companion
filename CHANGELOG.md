@@ -6,6 +6,9 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+### 🐛 Fixed
+- **Warning at startup:** Home Assistant logged a *blocking call to scandir*, because the integration read the folder with the Assist sentences in the event loop. The languages are now a fixed list.
+
 ## 2026.12.13 – 2026-12-23
 
 ### 🔧 Changed

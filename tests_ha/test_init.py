@@ -234,9 +234,10 @@ async def test_intents_and_sentences(hass: HomeAssistant, fake: FakeClient) -> N
 
 async def test_install_sentences(hass: HomeAssistant, fake: FakeClient, tmp_path) -> None:
     hass.config.config_dir = str(tmp_path)
-    from custom_components.dawarich_companion.sentences import async_install_sentences, available_languages  # noqa: PLC0415
+    from custom_components.dawarich_companion.sentences import LANGUAGES, SOURCE, async_install_sentences  # noqa: PLC0415
 
-    assert available_languages() == ["de", "en"]
+    # LANGUAGES is a fixed list (no file access in the event loop) and must match the shipped folders
+    assert sorted(LANGUAGES) == sorted(p.name for p in SOURCE.iterdir() if p.is_dir())
     hass.config.language = "de"
     written = await async_install_sentences(hass)
     assert len(written) == 1 and written[0].endswith("custom_sentences/de/dawarich_companion.yaml")

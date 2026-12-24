@@ -39,7 +39,7 @@ from .const import (
     VISIT_STATUSES,
 )
 from .coordinator import DawarichCoordinator
-from .sentences import async_install_sentences, available_languages
+from .sentences import LANGUAGES, async_install_sentences
 from .parsing import as_float, daily_distance, forward_point, track_km, normalize_flights, normalize_visits, parse_time, overland_feature, thin_positions, visit_to_json
 
 
@@ -365,7 +365,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         DOMAIN,
         SERVICE_INSTALL_SENTENCES,
         install_sentences,
-        vol.Schema({vol.Optional("language"): vol.All(cv.ensure_list, [vol.In(available_languages())])}),
+        vol.Schema({vol.Optional("language"): vol.All(cv.ensure_list, [vol.In(LANGUAGES)])}),
         supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(DOMAIN, SERVICE_GET_DAILY_DISTANCE, get_daily_distance, SCHEMA_DAILY, SupportsResponse.ONLY)
