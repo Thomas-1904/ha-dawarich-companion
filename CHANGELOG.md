@@ -8,6 +8,7 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ### 🐛 Fixed
 - **Warning at startup:** Home Assistant logged a *blocking call to scandir*, because the integration read the folder with the Assist sentences in the event loop. The languages are now a fixed list.
+- **Logo size:** the logos were a few pixels lower than Home Assistant asks for; they are now 128 and 256 pixels high.
 
 ## 2026.12.13 – 2026-12-23
 
