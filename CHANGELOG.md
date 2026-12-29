@@ -6,6 +6,8 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 
 ## Unreleased
 
+## 2026.12.14 – 2026-12-29
+
 ### 🐛 Fixed
 - **API key in the log:** if the server answered a photo thumbnail with an error, the debug log contained the request address including the API key. Error messages and tracebacks now keep only the status. If you shared a debug log publicly, create a new API key in Dawarich.
 - **Diagnostics with personal data:** user IDs, the complete geocoder answer, encoded track lines, device IDs, photo file names and the server name in connection errors are now redacted as well.
