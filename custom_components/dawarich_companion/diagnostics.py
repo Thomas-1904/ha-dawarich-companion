@@ -10,19 +10,30 @@ from homeassistant.const import CONF_API_KEY, CONF_URL
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from .api import DawarichError
+from .api import DawarichConnectionError, DawarichError
 from .coordinator import DawarichConfigEntry
 from .parsing import visit_to_json
 
 TO_REDACT = {
-    CONF_API_KEY, CONF_URL, "api_key", "email", "latitude", "longitude", "lat", "lon", "coordinates",
-    "lonlat", "name", "short_name", "display_name", "custom_name", "location_label", "city", "district", "street", "housenumber", "postcode", "address", "locality", "ssid", "bssid",
+    # Account and people
+    CONF_API_KEY, CONF_URL, "api_key", "email", "email_initial", "user_id",
+    # Positions, also as encoded lines
+    "latitude", "longitude", "lat", "lon", "coordinates", "lonlat", "original_geometry", "matched_geometry",
+    # Complete answer of the geocoder (address, coordinates, bounding box)
+    "geodata",
+    # Places and addresses
+    "name", "short_name", "display_name", "custom_name", "location_label", "city", "district", "street",
+    "housenumber", "postcode", "address", "locality", "note", "in_regions", "inrids",
+    # Devices, networks and files
+    "tracker_id", "topic", "ssid", "bssid", "external_track_id", "motion_data", "raw_data", "originalFileName",
 }
 
 
 async def _sample(coro: Any) -> Any:
     try:
         data = await coro
+    except DawarichConnectionError:
+        return {"error": "connection failed"}  # the text names the server
     except DawarichError as err:
         return {"error": str(err)}
     if isinstance(data, list):

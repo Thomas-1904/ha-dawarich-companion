@@ -204,7 +204,7 @@ response_variable: result   # positions_found, points_sent
 
 ## Sprachassistent (Assist)
 
-**Fertige Sätze (Deutsch und Englisch)** – auch mit dem lokalen Home-Assistant-Agenten, ganz ohne KI. Einmal die Aktion **Assist-Sätze installieren** (`dawarich_companion.install_sentences`, nur Administratoren) ausführen: Sie kopiert [die Sätze](custom_components/dawarich_companion/sentences) nach `<config>/custom_sentences/<Sprache>/` und lädt Assist neu. Nach einem Update werden installierte Satzdateien automatisch aktualisiert. Dann zum Beispiel fragen:
+**Fertige Sätze (Deutsch und Englisch)** – auch mit dem lokalen Home-Assistant-Agenten, ganz ohne KI. Einmal die Aktion **Assist-Sätze installieren** (`dawarich_companion.install_sentences`, nur Administratoren) ausführen: Sie kopiert [die Sätze](custom_components/dawarich_companion/sentences) nach `<config>/custom_sentences/<Sprache>/` und lädt Assist neu. Nach einem Update werden installierte Satzdateien automatisch aktualisiert; eine selbst geänderte Datei bleibt, wie sie ist. Ein erneutes Ausführen der Aktion ersetzt sie durch die aktuelle Version. Dann zum Beispiel fragen:
 
 - „Wo bin ich gerade?“
 - „Wie viele Kilometer bin ich diese Woche gefahren?“ (heute, gestern, diese Woche, diesen Monat, dieses Jahr)
@@ -223,7 +223,7 @@ Mit einem KI-Gesprächsagenten die gewünschten Sensoren freigeben (Einstellunge
 
 ## Diagnose
 
-Einstellungen → Geräte & Dienste → Companion for Dawarich → ⋮ → *Diagnose herunterladen*. Die Datei enthält die Einrichtung, die Dawarich-Version, welche Endpunkte antworten, und kurze Proben jeder Antwort. API-Key, Adresse, Titel, Koordinaten, Anschriften und Ortsnamen sind geschwärzt. Bitte an Fehlermeldungen anhängen.
+Einstellungen → Geräte & Dienste → Companion for Dawarich → ⋮ → *Diagnose herunterladen*. Die Datei enthält die Einrichtung, die Dawarich-Version, welche Endpunkte antworten, und kurze Proben jeder Antwort. API-Key, Adresse, Titel, Benutzer-IDs, Koordinaten, Anschriften, Ortsnamen, die Antwort der Adressauflösung sowie Geräte- und Netzwerknamen sind geschwärzt. Bitte an Fehlermeldungen anhängen.
 
 ## Entfernen
 

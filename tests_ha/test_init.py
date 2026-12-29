@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import hashlib
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -249,6 +250,8 @@ async def test_install_sentences(hass: HomeAssistant, fake: FakeClient, tmp_path
 async def test_refresh_installed_sentences(hass: HomeAssistant, fake: FakeClient, tmp_path) -> None:
     hass.config.config_dir = str(tmp_path)
     from custom_components.dawarich_companion.sentences import (  # noqa: PLC0415
+        EARLIER_HASHES,
+        async_forget_sentences,
         async_install_sentences,
         async_refresh_installed_sentences,
     )
@@ -256,10 +259,60 @@ async def test_refresh_installed_sentences(hass: HomeAssistant, fake: FakeClient
     assert await async_refresh_installed_sentences(hass) == []  # nothing installed: nothing created
     assert not Path(hass.config.path("custom_sentences", "de", "dawarich_companion.yaml")).exists()
     [path] = await async_install_sentences(hass, ["de"])
-    Path(path).write_text("old", encoding="utf-8")
-    assert await async_refresh_installed_sentences(hass) == [path]
-    assert Path(path).read_text(encoding="utf-8").startswith("# Companion for Dawarich")
     assert await async_refresh_installed_sentences(hass) == []  # already current
+
+    # edited by the user: stays, also when a later version ships other sentences
+    file = Path(path)
+    shipped = file.read_bytes()
+    edited = shipped + b"# my own sentence\n"
+    file.write_bytes(edited)
+    assert await async_refresh_installed_sentences(hass) == []
+    new_source = tmp_path / "shipped"
+    for lang in ("de", "en"):
+        (new_source / lang).mkdir(parents=True)
+        (new_source / lang / file.name).write_bytes(b"# next version\n")
+    with patch("custom_components.dawarich_companion.sentences.SOURCE", new_source):
+        assert await async_refresh_installed_sentences(hass) == []
+        assert file.read_bytes() == edited
+        # unchanged since the installation: updated
+        file.write_bytes(shipped)
+        assert await async_refresh_installed_sentences(hass) == [path]
+        assert file.read_bytes() == b"# next version\n"
+
+        # installed by 2026.12.13 or older, without a stored hash
+        await async_forget_sentences(hass)
+        file.write_bytes(shipped)
+        with patch.dict(EARLIER_HASHES, {"de": hashlib.sha256(shipped).hexdigest()}):
+            assert await async_refresh_installed_sentences(hass) == [path]
+        await async_forget_sentences(hass)
+        file.write_bytes(edited)
+        assert await async_refresh_installed_sentences(hass) == []
+        assert file.read_bytes() == edited
+
+
+async def test_diagnostics_redacted(hass: HomeAssistant, fake: FakeClient) -> None:
+    import json  # noqa: PLC0415
+
+    from custom_components.dawarich_companion.api import DawarichConnectionError  # noqa: PLC0415
+    from custom_components.dawarich_companion.diagnostics import async_get_config_entry_diagnostics  # noqa: PLC0415
+
+    async def family_locations():
+        return {"locations": [{"user_id": 987654, "email": "secret@example.org", "email_initial": "SECRET"}]}
+
+    async def points_window(start, end, per_page=2000, page=1, slim=False):
+        return [{"timestamp": 1, "tracker_id": "secret-phone", "geodata": {"properties": {"extent": [6.123456, 51.1]}}}]
+
+    async def tracks(start, end, per_page=None):
+        return {"features": [{"properties": {"original_geometry": "secretline"}}]}
+
+    async def areas():
+        raise DawarichConnectionError("/api/v1/areas: Cannot connect to host secret.example.org:443")
+
+    entry = await _setup(hass, {})
+    fake.family_locations, fake.points_window, fake.tracks, fake.areas = family_locations, points_window, tracks, areas
+    text = json.dumps(await async_get_config_entry_diagnostics(hass, entry), default=str)
+    assert "987654" not in text and "6.123456" not in text and "secret" not in text.lower()
+    assert "connection failed" in text
 
 
 async def test_forwarding(hass: HomeAssistant, fake: FakeClient) -> None:

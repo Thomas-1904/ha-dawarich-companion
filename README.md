@@ -206,7 +206,7 @@ From your own cards: `hass.callWS({type: "call_service", domain: "dawarich_compa
 
 ## Voice assistant (Assist)
 
-**Ready-made sentences (English and German)** – also with the local Home Assistant agent, no AI needed. Run the action **Install Assist sentences** (`dawarich_companion.install_sentences`, admins only) once: it copies [the sentences](custom_components/dawarich_companion/sentences) to `<config>/custom_sentences/<language>/` and reloads Assist. Installed sentence files are refreshed automatically after an update. Then ask for example:
+**Ready-made sentences (English and German)** – also with the local Home Assistant agent, no AI needed. Run the action **Install Assist sentences** (`dawarich_companion.install_sentences`, admins only) once: it copies [the sentences](custom_components/dawarich_companion/sentences) to `<config>/custom_sentences/<language>/` and reloads Assist. Installed sentence files are refreshed automatically after an update; a file you edited stays as it is. Running the action again replaces it with the current version. Then ask for example:
 
 - "Where am I?"
 - "How far did I drive this week?" (today, yesterday, this week, this month, this year)
@@ -225,7 +225,7 @@ With an AI conversation agent, expose the sensors you want (Settings → Voice a
 
 ## Diagnostics
 
-Settings → Devices & services → Companion for Dawarich → ⋮ → *Download diagnostics*. The file contains the setup, the Dawarich version, which endpoints respond and short samples of each response. API key, URL, title, coordinates, addresses and place names are redacted. Please attach it to bug reports.
+Settings → Devices & services → Companion for Dawarich → ⋮ → *Download diagnostics*. The file contains the setup, the Dawarich version, which endpoints respond and short samples of each response. API key, URL, title, user IDs, coordinates, addresses, place names, the geocoder answer, device and network names are redacted. Please attach it to bug reports.
 
 ## Removal
 

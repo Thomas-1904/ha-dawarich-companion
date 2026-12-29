@@ -30,7 +30,7 @@ from .const import (
 )
 from .coordinator import STORE_VERSION, DawarichConfigEntry, DawarichCoordinator
 from .forward import PointForwarder
-from .sentences import async_refresh_installed_sentences
+from .sentences import async_forget_sentences, async_refresh_installed_sentences
 from .services import async_setup_services
 
 PLATFORMS: list[Platform] = [
@@ -101,6 +101,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: DawarichConfigEntry) ->
 async def async_remove_entry(hass: HomeAssistant, entry: DawarichConfigEntry) -> None:
     """Clean up when the account is removed: stored trips and open repair notices."""
     await Store(hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}").async_remove()
+    if not [e for e in hass.config_entries.async_entries(DOMAIN) if e.entry_id != entry.entry_id]:
+        await async_forget_sentences(hass)
     for domain, issue_id in list(ir.async_get(hass).issues):
         if domain == DOMAIN and entry.entry_id in issue_id:
             ir.async_delete_issue(hass, domain, issue_id)

@@ -1,6 +1,7 @@
 """The API client against a small local web server."""
 
 from datetime import timedelta
+import traceback
 
 from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestServer
@@ -38,7 +39,13 @@ async def server(socket_enabled):
     async def health(request):
         return web.json_response({"status": "ok"}, headers={"X-Dawarich-Version": "1.26.1"})
 
+    async def broken(request):
+        assert request.query["api_key"] == "topsecret"
+        return web.Response(status=int(request.query.get("source", 500)))
+
     app = web.Application()
+    app.router.add_get("/api/v1/photos/{id}/thumbnail", broken)
+    app.router.add_get("/api/v1/places", broken)
     app.router.add_get("/api/v1/tracks", tracks)
     app.router.add_get("/api/v1/points", points)
     app.router.add_post("/api/v1/points", create)
@@ -48,7 +55,7 @@ async def server(socket_enabled):
     srv = TestServer(app)
     await srv.start_server()
     async with ClientSession() as session:
-        yield api.DawarichClient(session, str(srv.make_url("/")), "key"), calls
+        yield api.DawarichClient(session, str(srv.make_url("/")), "topsecret"), calls
     await srv.close()
 
 
@@ -68,3 +75,13 @@ async def test_client(server) -> None:
         await client.send_points([{}])
     await client.health()
     assert client.server_version == "1.26.1"
+
+
+async def test_no_key_in_errors(server) -> None:
+    client, _ = server
+    for call in (client.photo_thumbnail("1", "404"), client.photo_thumbnail("1", "500"), client.places()):
+        with pytest.raises(api.DawarichError) as err:
+            await call
+        # message and complete traceback, as the log would show them
+        assert "topsecret" not in "".join(traceback.format_exception(err.value))
+        assert str(err.value).endswith(("404", "500"))

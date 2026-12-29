@@ -474,7 +474,7 @@
     },
     "install_sentences": {
       "name": "Install Assist sentences",
-      "description": "Copies the ready-made sentences (where am I, distance, where was I, trip) to custom_sentences and reloads Assist. Admins only.",
+      "description": "Copies the ready-made sentences (where am I, distance, where was I, trip) to custom_sentences and reloads Assist. Replaces an installed file, including your own changes. Admins only.",
       "fields": {
         "language": {
           "name": "Languages",

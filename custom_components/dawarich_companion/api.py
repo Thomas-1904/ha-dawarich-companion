@@ -135,7 +135,8 @@ class DawarichClient:
         except DawarichError:
             raise
         except ClientResponseError as err:
-            raise DawarichError(f"{path}: {err.status}") from err
+            # The error holds the request URL and with it the API key: keep only the status, also in tracebacks
+            raise DawarichError(f"{path}: {err.status}") from None
         except (ClientError, asyncio.TimeoutError) as err:
             raise DawarichConnectionError(f"{path}: {err}") from err
 
@@ -241,8 +242,11 @@ class DawarichClient:
                 return await resp.read()
         except DawarichError:
             raise
+        except ClientResponseError as err:
+            # See _request: the error holds the request URL with the API key
+            raise DawarichError(f"thumbnail: {err.status}") from None
         except (ClientError, asyncio.TimeoutError) as err:
-            raise DawarichConnectionError(f"thumbnail: {err}") from err
+            raise DawarichConnectionError(f"thumbnail: {type(err).__name__}") from None
 
     async def create_note(
         self, title: str, body: str | None, latitude: float | None, longitude: float | None, noted_at: datetime

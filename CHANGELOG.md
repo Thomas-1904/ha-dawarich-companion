@@ -7,6 +7,9 @@ All notable changes. Versions follow Home Assistant: `YEAR.MONTH.PATCH`.
 ## Unreleased
 
 ### 🐛 Fixed
+- **API key in the log:** if the server answered a photo thumbnail with an error, the debug log contained the request address including the API key. Error messages and tracebacks now keep only the status. If you shared a debug log publicly, create a new API key in Dawarich.
+- **Diagnostics with personal data:** user IDs, the complete geocoder answer, encoded track lines, device IDs, photo file names and the server name in connection errors are now redacted as well.
+- **Edited Assist sentences** are no longer overwritten at the next start. Only files that are exactly as the integration installed them are refreshed after an update.
 - **Warning at startup:** Home Assistant logged a *blocking call to scandir*, because the integration read the folder with the Assist sentences in the event loop. The languages are now a fixed list.
 - **Logo size:** the logos were a few pixels lower than Home Assistant asks for; they are now 128 and 256 pixels high.
 
